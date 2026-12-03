@@ -5,6 +5,7 @@ import 'package:attendance/features/auth/data/datasources/users_remote_data_sour
 import 'package:attendance/features/auth/domain/entities/app_user.dart';
 import 'package:attendance/features/auth/domain/entities/user_role.dart';
 import 'package:attendance/features/auth/presentation/cubit/auth_cubit.dart';
+import '../../../classes/presentation/pages/classes_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -40,6 +41,13 @@ class _AdminView extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Users'),
           actions: [
+            IconButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ClassesPage()),
+              ),
+              icon: const Icon(Icons.class_),
+              tooltip: 'Classes',
+            ),
             IconButton(
               onPressed: () => context.read<AuthCubit>().signOut(),
               icon: const Icon(Icons.logout),
