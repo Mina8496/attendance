@@ -1,3 +1,4 @@
+import 'package:attendance/core/utils/app_images.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -39,6 +40,7 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  Image.asset(Assets.imageLogo),
                   TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
