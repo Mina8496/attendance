@@ -1,4 +1,6 @@
+import 'package:attendance/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class PendingApprovalPage extends StatelessWidget {
   const PendingApprovalPage({super.key});
@@ -26,10 +28,10 @@ class PendingApprovalPage extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
-                // OutlinedButton(
-                //   onPressed: () => context.read<AuthCubit>().signOut(),
-                //   child: const Text('تسجيل الخروج'),
-                // ),
+                OutlinedButton(
+                  onPressed: () => context.read<AuthCubit>().signOut(),
+                  child: const Text('تسجيل الخروج'),
+                ),
               ],
             ),
           ),
