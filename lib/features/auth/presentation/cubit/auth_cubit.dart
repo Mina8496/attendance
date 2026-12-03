@@ -8,7 +8,7 @@ import 'auth_state.dart';
 import 'dart:developer' as developer;
 import '../../domain/failures/auth_failure.dart';
 
-class c extends Cubit<AuthState> {
+class AuthCubit extends Cubit<AuthState> {
   AuthCubit(this._repository) : super(const AuthState.initial()) {
     _subscription = _repository.authStateChanges().listen(
       _onAuthStateChanged,

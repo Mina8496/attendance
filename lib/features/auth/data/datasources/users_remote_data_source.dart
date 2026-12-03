@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/entities/user_role.dart';
 
+typedef UserProfile = ({UserRole role, String? displayName});
+
 abstract class UsersRemoteDataSource {
   Future<void> createProfile({
     required String uid,
@@ -9,12 +11,12 @@ abstract class UsersRemoteDataSource {
     String? displayName,
   });
 
-  Stream<UserRole> watchRole(String uid);
+  Stream<UserProfile> watchProfile(String uid);
 }
 
 class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
   FirestoreUsersRemoteDataSource({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+    : _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
 
@@ -36,9 +38,13 @@ class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
   }
 
   @override
-  Stream<UserRole> watchRole(String uid) {
-    return _doc(uid).snapshots().map(
-          (doc) => UserRole.fromString(doc.data()?['role'] as String?),
-        );
+  Stream<UserProfile> watchProfile(String uid) {
+    return _doc(uid).snapshots().map((doc) {
+      final data = doc.data();
+      return (
+        role: UserRole.fromString(data?['role'] as String?),
+        displayName: data?['displayName'] as String?,
+      );
+    });
   }
 }

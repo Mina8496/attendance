@@ -16,7 +16,7 @@ class PendingApprovalPage extends StatelessWidget {
                 const Icon(Icons.hourglass_top, size: 64),
                 const SizedBox(height: 16),
                 const Text(
-                  'حسابك لسه مستني موافقة امين الخدمة',
+                  'حسابك لسه مستني موافقة الخدمة',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
