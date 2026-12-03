@@ -1,4 +1,4 @@
-import 'package:attendance/features/admin/pages/admin_home_page.dart';
+import 'package:attendance/features/admin/presentation/pages/admin_home_page.dart';
 import 'package:attendance/features/auth/domain/entities/app_user.dart';
 import 'package:attendance/features/auth/domain/entities/user_role.dart';
 import 'package:attendance/features/auth/presentation/cubit/auth_cubit.dart';
@@ -37,20 +37,18 @@ class AuthGate extends StatelessWidget {
         },
       ),
     );
-    
   }
-   Widget _homeFor(AppUser user) {
+
+  Widget _homeFor(AppUser user) {
     switch (user.role) {
       case UserRole.pending:
         return const PendingApprovalPage();
       case UserRole.admin:
         return const AdminHomePage();
       case UserRole.teacher:
-        // مؤقتًا: هنعمل شاشة المدرّس في خطوة الحضور
-        return const HomePage(title: 'Teacher');
       case UserRole.student:
-        // مؤقتًا: هنعمل شاشة الطالب بعدين
-        return const HomePage(title: 'Student');
+        // مؤقتًا: هنعمل شاشة الخادم والمخدوم في الخطوات الجاية
+        return HomePage(title: user.role.label);
     }
   }
 }

@@ -8,7 +8,6 @@ import 'package:attendance/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-
 class AdminHomePage extends StatelessWidget {
   const AdminHomePage({super.key});
 
@@ -86,8 +85,6 @@ class _UserTile extends StatelessWidget {
     UserRole.student,
   ];
 
-  String _label(UserRole r) => r.name[0].toUpperCase() + r.name.substring(1);
-
   @override
   Widget build(BuildContext context) {
     return ListTile(
@@ -102,7 +99,7 @@ class _UserTile extends StatelessWidget {
               value: user.role,
               items: [
                 for (final r in _assignable)
-                  DropdownMenuItem(value: r, child: Text(_label(r))),
+                  DropdownMenuItem(value: r, child: Text(r.label)),
               ],
               onChanged: (role) {
                 if (role != null && role != user.role) {
