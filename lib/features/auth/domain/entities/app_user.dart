@@ -5,7 +5,7 @@ class AppUser {
     required this.uid,
     this.email,
     this.displayName,
-    this.role = UserRole.c,
+    this.role = UserRole.pending,
   });
 
   final String uid;
