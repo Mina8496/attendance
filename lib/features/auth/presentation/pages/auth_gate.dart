@@ -1,3 +1,6 @@
+import 'package:attendance/features/auth/domain/entities/app_user.dart';
+import 'package:attendance/features/auth/domain/entities/user_role.dart';
+import 'package:attendance/features/auth/presentation/pages/pending_approval_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -27,12 +30,24 @@ class AuthGate extends StatelessWidget {
             case AuthStatus.initializing:
               return const SplashPage();
             case AuthStatus.authenticated:
-              return const HomePage();
+              return _homeFor(state.user!);
             case AuthStatus.unauthenticated:
               return const LoginPage();
           }
         },
       ),
     );
+    
   }
+  Widget _homeFor(AppUser user) {
+  switch (user.role) {
+    case UserRole.pending:
+      return const PendingApprovalPage();
+    case UserRole.admin:
+    case UserRole.teacher:
+    case UserRole.student:
+      // مؤقتًا: نفس الصفحة، وهنفصلهم في الخطوة الجاية
+      return const HomePage();
+  }
+}
 }
