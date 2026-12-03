@@ -1,3 +1,4 @@
+import 'package:attendance/features/auth/data/datasources/users_remote_data_source.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../core/routes/app_routes.dart';
@@ -13,7 +14,12 @@ class AttendanceApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return RepositoryProvider<AuthRepository>(
-      create: (_) => AuthRepositoryImpl(FirebaseAuthRemoteDataSource()),
+      create: (_) {
+        return AuthRepositoryImpl(
+          FirebaseAuthRemoteDataSource(),
+          FirestoreUsersRemoteDataSource(),
+        );
+      },
       child: BlocProvider(
         create: (context) => AuthCubit(context.read<AuthRepository>()),
         child: MaterialApp.router(
