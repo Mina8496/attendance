@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:attendance/features/auth/domain/entities/app_user.dart';
+import 'package:attendance/features/auth/domain/failures/auth_failure.dart';
 import 'package:attendance/features/auth/domain/repositories/auth_repository.dart';
 import 'package:attendance/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:attendance/features/auth/presentation/cubit/auth_state.dart';
@@ -53,10 +54,33 @@ void main() {
     await cubit.signIn('user@example.com', 'wrong-password');
     await statesEmitted;
   });
+  test('unexpected error shows a generic message, not the raw error', () async {
+    repository.signInError = Exception('firestore exploded');
+
+    final statesEmitted = expectLater(
+      cubit.stream,
+      emitsInOrder([
+        isA<AuthState>().having((state) => state.isLoading, 'loading', true),
+        isA<AuthState>()
+            .having((state) => state.isLoading, 'loading', false)
+            .having(
+              (state) => state.errorMessage,
+              'error message',
+              'Something went wrong. Please try again.',
+            ),
+      ]),
+    );
+
+    await cubit.signIn('user@example.com', 'whatever');
+    await statesEmitted;
+  });
 }
 
 class _FakeAuthRepository implements AuthRepository {
   final authStateController = StreamController<AppUser?>.broadcast();
+
+  /// الخطأ اللي signIn هيرميه (نغيّره في كل تست حسب الحاجة)
+  Object signInError = const AuthFailure('invalid credentials');
 
   @override
   Stream<AppUser?> authStateChanges() => authStateController.stream;
@@ -66,7 +90,7 @@ class _FakeAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
-    throw Exception('invalid credentials');
+    throw signInError;
   }
 
   @override

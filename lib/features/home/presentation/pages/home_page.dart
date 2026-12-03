@@ -4,13 +4,15 @@ import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+    const HomePage({super.key, this.title = 'Attendance'});
+
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Attendance'),
+        title:  Text(title),
         actions: [
           BlocBuilder<AuthCubit, AuthState>(
             buildWhen: (previous, current) =>

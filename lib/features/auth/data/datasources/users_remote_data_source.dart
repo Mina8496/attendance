@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../domain/entities/app_user.dart';
 import '../../domain/entities/user_role.dart';
 
 typedef UserProfile = ({UserRole role, String? displayName});
@@ -11,7 +12,20 @@ abstract class UsersRemoteDataSource {
     String? displayName,
   });
 
+  /// يعمل المستند لو مش موجود (بدور pending)، ولو موجود ما بيعملش حاجة.
+  Future<void> ensureProfile({
+    required String uid,
+    required String email,
+    String? displayName,
+  });
+
   Stream<UserProfile> watchProfile(String uid);
+
+  /// للمدير: كل المستخدمين.
+  Stream<List<AppUser>> watchAllUsers();
+
+  /// للمدير: تغيير دور مستخدم.
+  Future<void> updateRole(String uid, UserRole role);
 }
 
 class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
@@ -38,6 +52,18 @@ class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
   }
 
   @override
+  Future<void> ensureProfile({
+    required String uid,
+    required String email,
+    String? displayName,
+  }) async {
+    final doc = await _doc(uid).get();
+    if (!doc.exists) {
+      await createProfile(uid: uid, email: email, displayName: displayName);
+    }
+  }
+
+  @override
   Stream<UserProfile> watchProfile(String uid) {
     return _doc(uid).snapshots().map((doc) {
       final data = doc.data();
@@ -46,5 +72,25 @@ class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
         displayName: data?['displayName'] as String?,
       );
     });
+  }
+
+  @override
+  Stream<List<AppUser>> watchAllUsers() {
+    return _db.collection('users').snapshots().map(
+      (snapshot) => snapshot.docs.map((doc) {
+        final data = doc.data();
+        return AppUser(
+          uid: doc.id,
+          email: data['email'] as String?,
+          displayName: data['displayName'] as String?,
+          role: UserRole.fromString(data['role'] as String?),
+        );
+      }).toList(),
+    );
+  }
+
+  @override
+  Future<void> updateRole(String uid, UserRole role) {
+    return _doc(uid).update({'role': role.name});
   }
 }

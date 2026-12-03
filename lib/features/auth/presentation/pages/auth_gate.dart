@@ -1,10 +1,10 @@
+import 'package:attendance/features/admin/pages/admin_home_page.dart';
 import 'package:attendance/features/auth/domain/entities/app_user.dart';
 import 'package:attendance/features/auth/domain/entities/user_role.dart';
+import 'package:attendance/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:attendance/features/auth/presentation/pages/pending_approval_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 import '../../../home/presentation/pages/home_page.dart';
 import '../../../splash/presentation/pages/splash_page.dart';
@@ -39,15 +39,18 @@ class AuthGate extends StatelessWidget {
     );
     
   }
-  Widget _homeFor(AppUser user) {
-  switch (user.role) {
-    case UserRole.pending:
-      return const PendingApprovalPage();
-    case UserRole.admin:
-    case UserRole.teacher:
-    case UserRole.student:
-      // مؤقتًا: نفس الصفحة، وهنفصلهم في الخطوة الجاية
-      return const HomePage();
+   Widget _homeFor(AppUser user) {
+    switch (user.role) {
+      case UserRole.pending:
+        return const PendingApprovalPage();
+      case UserRole.admin:
+        return const AdminHomePage();
+      case UserRole.teacher:
+        // مؤقتًا: هنعمل شاشة المدرّس في خطوة الحضور
+        return const HomePage(title: 'Teacher');
+      case UserRole.student:
+        // مؤقتًا: هنعمل شاشة الطالب بعدين
+        return const HomePage(title: 'Student');
+    }
   }
-}
 }

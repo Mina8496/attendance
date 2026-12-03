@@ -58,7 +58,19 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<AppUser> signIn({required String email, required String password}) =>
-      _guard(() async => _map(await _remote.signIn(email, password)));
+      _guard(() async {
+        final user = await _remote.signIn(email, password);
+        // لو حسابه ملوش مستند في Firestore نعمله واحد (pending)
+        // عشان المدير يلاقيه. لو فشلت مش مشكلة، ما نوقفش الدخول.
+        try {
+          await _users.ensureProfile(
+            uid: user.uid,
+            email: email.trim(),
+            displayName: user.displayName,
+          );
+        } catch (_) {}
+        return _map(user);
+      });
 
   @override
   Future<void> signOut() => _remote.signOut();
