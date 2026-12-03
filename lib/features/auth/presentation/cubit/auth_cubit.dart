@@ -5,8 +5,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'auth_state.dart';
+import 'dart:developer' as developer;
+import '../../domain/failures/auth_failure.dart';
 
-class AuthCubit extends Cubit<AuthState> {
+class c extends Cubit<AuthState> {
   AuthCubit(this._repository) : super(const AuthState.initial()) {
     _subscription = _repository.authStateChanges().listen(
       _onAuthStateChanged,
@@ -44,8 +46,14 @@ class AuthCubit extends Cubit<AuthState> {
     await _run(() => _repository.signIn(email: email, password: password));
   }
 
-  Future<void> signUp(String email, String password) async {
-    await _run(() => _repository.signUp(email: email, password: password));
+  Future<void> signUp(String email, String password, String displayName) async {
+    await _run(
+      () => _repository.signUp(
+        email: email,
+        password: password,
+        displayName: displayName,
+      ),
+    );
   }
 
   Future<void> signOut() async {
@@ -56,8 +64,14 @@ class AuthCubit extends Cubit<AuthState> {
     emit(state.copyWith(isLoading: true, clearError: true));
     try {
       await action();
-    } catch (error) {
-      emit(state.copyWith(isLoading: false, errorMessage: error.toString()));
+    } catch (error, stackTrace) {
+      // التفاصيل التقنية تفضل في الـ Debug Console لإنت بس
+      developer.log('Auth error', error: error, stackTrace: stackTrace);
+
+      final message = error is AuthFailure
+          ? error.message
+          : 'Something went wrong. Please try again.';
+      emit(state.copyWith(isLoading: false, errorMessage: message));
     }
   }
 
