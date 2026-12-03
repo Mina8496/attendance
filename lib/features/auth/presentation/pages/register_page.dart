@@ -1,3 +1,4 @@
+import 'package:attendance/core/utils/app_images.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -13,11 +14,13 @@ class RegisterPage extends StatefulWidget {
 
 class _RegisterPageState extends State<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
+  final _displayName = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
 
   @override
   void dispose() {
+    _displayName.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -32,7 +35,7 @@ class _RegisterPageState extends State<RegisterPage> {
       listener: (context, state) => Navigator.of(context).pop(),
       child: Scaffold(
         appBar: AppBar(title: const Text('Create account')),
-        body: Center(
+        body: SingleChildScrollView(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Padding(
@@ -41,7 +44,18 @@ class _RegisterPageState extends State<RegisterPage> {
                 key: _formKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+
                   children: [
+                    Image.asset(Assets.imageLogo, height: 250),
+                    const SizedBox(height: 50),
+                    TextFormField(
+                      controller: _displayName,
+                      keyboardType: TextInputType.name,
+                      decoration: const InputDecoration(labelText: 'Name'),
+                      validator: (v) => v == null || v.trim().isEmpty ? 'Enter a valid Name' : null,
+                    ),
+                    const SizedBox(height: 16),
+
                     TextFormField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
@@ -59,7 +73,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           ? 'Minimum 6 characters'
                           : null,
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 30),
                     BlocBuilder<AuthCubit, AuthState>(
                       buildWhen: (previous, current) =>
                           previous.isLoading != current.isLoading,
@@ -73,6 +87,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                     context.read<AuthCubit>().signUp(
                                       _email.text,
                                       _password.text,
+                                      _displayName.text,
                                     );
                                   }
                                 },
