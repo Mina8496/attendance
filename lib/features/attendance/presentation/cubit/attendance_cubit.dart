@@ -46,7 +46,11 @@ class AttendanceCubit extends Cubit<AttendanceState> {
         ),
       );
     } catch (error, stackTrace) {
-      developer.log('Load attendance error', error: error, stackTrace: stackTrace);
+      developer.log(
+        'Load attendance error',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (isClosed || day != state.date) return;
       emit(
         state.copyWith(
@@ -62,10 +66,7 @@ class AttendanceCubit extends Cubit<AttendanceState> {
     List<AppUser> students,
   ) {
     if (sheet == null) return {};
-    return {
-      for (final s in students)
-        s.uid: ?sheet.records[s.uid],
-    };
+    return {for (final s in students) s.uid: ?sheet.records[s.uid]};
   }
 
   Future<void> retry() {
@@ -120,7 +121,9 @@ class AttendanceCubit extends Cubit<AttendanceState> {
     if (missing > 0) {
       emit(state.copyWith(clearMessages: true));
       emit(
-        state.copyWith(errorMessage: 'Mark every student first ($missing left).'),
+        state.copyWith(
+          errorMessage: 'Mark every student first ($missing left).',
+        ),
       );
       return;
     }
@@ -130,6 +133,7 @@ class AttendanceCubit extends Cubit<AttendanceState> {
       await _repository.saveSheet(
         AttendanceSheet(
           classId: schoolClass.id,
+          className: schoolClass.name,
           date: dateKey(state.date),
           takenBy: teacherId,
           records: Map.of(state.marks),
@@ -143,7 +147,11 @@ class AttendanceCubit extends Cubit<AttendanceState> {
         ),
       );
     } catch (error, stackTrace) {
-      developer.log('Save attendance error', error: error, stackTrace: stackTrace);
+      developer.log(
+        'Save attendance error',
+        error: error,
+        stackTrace: stackTrace,
+      );
       emit(
         state.copyWith(
           isSaving: false,

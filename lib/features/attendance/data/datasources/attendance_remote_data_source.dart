@@ -78,25 +78,21 @@ class FirestoreAttendanceRemoteDataSource
 
   @override
   Future<AttendanceSheet?> getSheet(String classId, String date) async {
-    final doc = await _db.collection('attendance').doc('${classId}_$date').get();
+    final doc = await _db
+        .collection('attendance')
+        .doc('${classId}_$date')
+        .get();
     final data = doc.data();
     if (data == null) return null;
-
-    final raw = data['records'] as Map<String, dynamic>? ?? const {};
-    return AttendanceSheet(
-      classId: classId,
-      date: date,
-      takenBy: data['takenBy'] as String? ?? '',
-      records: {
-        for (final entry in raw.entries)
-          entry.key: ?AttendanceStatus.fromString(entry.value as String?),
-      },
-    );
+    return attendanceSheetFromMap(data);
   }
 
   @override
   Future<void> saveSheet(AttendanceSheet sheet) {
-    return _db.collection('attendance').doc(sheet.id).set({
+    final batch = _db.batch();
+
+    // المستند الأصلي (للخادم والمدير والتقارير)
+    batch.set(_db.collection('attendance').doc(sheet.id), {
       'classId': sheet.classId,
       'date': sheet.date,
       'takenBy': sheet.takenBy,
@@ -105,5 +101,39 @@ class FirestoreAttendanceRemoteDataSource
       },
       'updatedAt': FieldValue.serverTimestamp(),
     });
+
+    // نسخة لكل مخدوم عشان يشوف حضوره هو بس
+    for (final entry in sheet.records.entries) {
+      batch.set(
+        _db
+            .collection('users')
+            .doc(entry.key)
+            .collection('attendance')
+            .doc(sheet.id),
+        {
+          'classId': sheet.classId,
+          'className': sheet.className,
+          'date': sheet.date,
+          'status': entry.value.name,
+          'takenBy': sheet.takenBy,
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+      );
+    }
+
+    return batch.commit();
   }
+}
+/// بيحوّل مستند attendance لـ AttendanceSheet (بيستخدمها التقارير كمان)
+AttendanceSheet attendanceSheetFromMap(Map<String, dynamic> data) {
+  final raw = data['records'] as Map<String, dynamic>? ?? const {};
+  return AttendanceSheet(
+    classId: data['classId'] as String? ?? '',
+    date: data['date'] as String? ?? '',
+    takenBy: data['takenBy'] as String? ?? '',
+    records: {
+      for (final entry in raw.entries)
+        entry.key: ?AttendanceStatus.fromString(entry.value as String?),
+    },
+  );
 }

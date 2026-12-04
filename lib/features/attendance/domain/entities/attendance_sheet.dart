@@ -7,12 +7,14 @@ class AttendanceSheet {
     required this.date,
     required this.takenBy,
     required this.records,
+    this.className = '',
   });
 
   final String classId;
   final String date; // بالشكل 2026-12-04
   final String takenBy; // uid الخادم
   final Map<String, AttendanceStatus> records; // uid المخدوم ← حالته
+  final String className; // اسم الفصل وقت التسجيل (بيتكتب في نسخة المخدوم)
 
   String get id => '${classId}_$date';
 }
