@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../admin/data/repositories/users_admin_repository_impl.dart';
 import '../../../auth/data/datasources/users_remote_data_source.dart';
+import '../../../membership/presentation/pages/join_requests_page.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/domain/entities/user_role.dart';
 import '../../data/datasources/classes_remote_data_source.dart';
@@ -45,7 +46,25 @@ class _ClassDetailsView extends StatelessWidget {
       child: BlocBuilder<ClassDetailsCubit, ClassDetailsState>(
         builder: (context, state) {
           return Scaffold(
-            appBar: AppBar(title: Text(state.schoolClass?.name ?? 'Class')),
+            appBar: AppBar(
+              title: Text(state.schoolClass?.name ?? 'Class'),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.how_to_reg),
+                  tooltip: 'Join requests',
+                  onPressed: state.schoolClass == null
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => JoinRequestsPage(
+                              classId: state.schoolClass!.id,
+                              className: state.schoolClass!.name,
+                            ),
+                          ),
+                        ),
+                ),
+              ],
+            ),
             body: _body(context, state),
           );
         },

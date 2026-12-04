@@ -49,7 +49,7 @@ class AuthGate extends StatelessWidget {
       case UserRole.teacher:
         return TeacherHomePage(teacherId: user.uid);
       case UserRole.student:
-        return StudentHomePage(studentId: user.uid);
+        return StudentHomePage(student: user);
     }
   }
 }

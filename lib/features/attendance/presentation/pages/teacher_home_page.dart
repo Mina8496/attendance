@@ -5,6 +5,8 @@ import '../../../auth/domain/entities/user_role.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../classes/presentation/cubit/classes_state.dart';
 import '../../data/datasources/attendance_remote_data_source.dart';
+import '../../../membership/presentation/pages/class_students_page.dart';
+import '../../../membership/presentation/pages/join_requests_page.dart';
 import '../../data/repositories/attendance_repository_impl.dart';
 import '../cubit/teacher_classes_cubit.dart';
 import 'attendance_page.dart';
@@ -40,7 +42,9 @@ class TeacherHomePage extends StatelessWidget {
               case ClassesStatus.loading:
                 return const Center(child: CircularProgressIndicator());
               case ClassesStatus.failure:
-                return const Center(child: Text('Could not load your classes.'));
+                return const Center(
+                  child: Text('Could not load your classes.'),
+                );
               case ClassesStatus.loaded:
                 if (state.classes.isEmpty) {
                   return const Center(
@@ -58,7 +62,32 @@ class TeacherHomePage extends StatelessWidget {
                       subtitle: Text(
                         '${c.studentIds.length} ${UserRole.student.label}',
                       ),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: PopupMenuButton<String>(
+                        onSelected: (action) {
+                          final page = action == 'students'
+                              ? ClassStudentsPage(
+                                  classId: c.id,
+                                  className: c.name,
+                                )
+                              : JoinRequestsPage(
+                                  classId: c.id,
+                                  className: c.name,
+                                );
+                          Navigator.of(
+                            context,
+                          ).push(MaterialPageRoute<void>(builder: (_) => page));
+                        },
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(
+                            value: 'students',
+                            child: Text('Manage students'),
+                          ),
+                          PopupMenuItem(
+                            value: 'requests',
+                            child: Text('Join requests'),
+                          ),
+                        ],
+                      ),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => AttendancePage(
