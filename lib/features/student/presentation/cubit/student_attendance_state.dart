@@ -1,4 +1,4 @@
-import 'package:attendance/features/attendance/domain/entities/attendance_status.dart';
+import 'package:attendance/features/attendance/domain/entities/attendance_stats.dart';
 import '../../domain/entities/student_attendance_record.dart';
 
 enum StudentLoadStatus { loading, loaded, failure }

@@ -2,6 +2,7 @@ import 'package:attendance/features/admin/data/repositories/users_admin_reposito
 import 'package:attendance/features/admin/presentation/cubit/users_cubit.dart';
 import 'package:attendance/features/admin/presentation/cubit/users_state.dart';
 import 'package:attendance/features/auth/data/datasources/users_remote_data_source.dart';
+import '../../../reports/presentation/pages/reports_page.dart';
 import 'package:attendance/features/auth/domain/entities/app_user.dart';
 import 'package:attendance/features/auth/domain/entities/user_role.dart';
 import 'package:attendance/features/auth/presentation/cubit/auth_cubit.dart';
@@ -41,6 +42,13 @@ class _AdminView extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Users'),
           actions: [
+                        IconButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ReportsPage()),
+              ),
+              icon: const Icon(Icons.bar_chart),
+              tooltip: 'Reports',
+            ),
             IconButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const ClassesPage()),

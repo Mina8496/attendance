@@ -1,3 +1,4 @@
+import 'package:attendance/features/attendance/domain/entities/attendance_stats.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/attendance_status.dart';
