@@ -60,7 +60,7 @@ class _StudentFormDialogState extends State<_StudentFormDialog> {
         final saving = state.status == StudentFormStatus.saving;
         return AlertDialog(
           title: Text(
-            widget.editing == null ? 'Add student' : 'Edit student',
+                        widget.editing == null ? 'Add student' : 'Edit details',
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,

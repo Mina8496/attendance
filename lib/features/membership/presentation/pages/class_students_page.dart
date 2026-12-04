@@ -101,16 +101,14 @@ class _View extends StatelessWidget {
                                       .setStudent(student.uid, value ?? false),
                                   title: Text(student.displayName ?? 'No name'),
                                   subtitle: Text(student.contact),
-                                  secondary: student.hasAccount
-                                      ? null
-                                      : IconButton(
-                                          icon: const Icon(Icons.edit),
-                                          tooltip: 'Edit',
-                                          onPressed: () => showStudentFormDialog(
-                                            context,
-                                            editing: student,
-                                          ),
-                                        ),
+                                  secondary: IconButton(
+                                    icon: const Icon(Icons.edit),
+                                    tooltip: 'Edit',
+                                    onPressed: () => showStudentFormDialog(
+                                      context,
+                                      editing: student,
+                                    ),
+                                  ),
                                 );
                               },
                             ),

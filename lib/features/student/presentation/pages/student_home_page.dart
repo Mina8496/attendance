@@ -1,3 +1,4 @@
+import 'package:attendance/features/membership/presentation/widgets/edit_profile_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -42,6 +43,7 @@ class StudentHomePage extends StatelessWidget {
           appBar: AppBar(
             title: const Text('Sunday school'),
             actions: [
+                          EditProfileButton(uid: student.uid),
               IconButton(
                 onPressed: () => context.read<AuthCubit>().signOut(),
                 icon: const Icon(Icons.logout),

@@ -45,6 +45,21 @@ class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
     });
   }
 
+    @override
+  Future<AppUser?> getUser(String id) async {
+    final doc = await _db.collection('users').doc(id).get();
+    final data = doc.data();
+    if (data == null) return null;
+    return AppUser(
+      uid: doc.id,
+      email: data['email'] as String?,
+      displayName: data['displayName'] as String?,
+      phone: data['phone'] as String?,
+      role: UserRole.fromString(data['role'] as String?),
+      hasAccount: data['hasAccount'] as bool? ?? true,
+    );
+  }
+
   @override
   Future<List<AppUser>> getLinkCandidates() async {
     final snapshot = await _db

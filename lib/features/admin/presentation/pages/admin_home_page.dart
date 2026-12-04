@@ -6,6 +6,7 @@ import '../../../reports/presentation/pages/reports_page.dart';
 import 'package:attendance/features/auth/domain/entities/app_user.dart';
 import 'package:attendance/features/auth/domain/entities/user_role.dart';
 import 'package:attendance/features/auth/presentation/cubit/auth_cubit.dart';
+import '../../../membership/presentation/widgets/student_form_dialog.dart';
 import '../../../classes/presentation/pages/classes_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -42,7 +43,7 @@ class _AdminView extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Users'),
           actions: [
-                        IconButton(
+            IconButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const ReportsPage()),
               ),
@@ -109,9 +110,18 @@ class _UserTile extends StatelessWidget {
       ),
       title: Text(user.displayName ?? 'No name'),
       subtitle: Text(user.contact),
-      trailing: user.role == UserRole.admin
-          ? const Chip(label: Text('Admin'))
-          : DropdownButton<UserRole>(
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.edit),
+            tooltip: 'Edit details',
+            onPressed: () => showStudentFormDialog(context, editing: user),
+          ),
+          if (user.role == UserRole.admin)
+            const Chip(label: Text('Admin'))
+          else
+            DropdownButton<UserRole>(
               value: user.role,
               items: [
                 for (final r in _assignable)
@@ -123,6 +133,8 @@ class _UserTile extends StatelessWidget {
                 }
               },
             ),
+        ],
+      ),
     );
   }
 }

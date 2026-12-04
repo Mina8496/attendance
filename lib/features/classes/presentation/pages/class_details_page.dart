@@ -162,7 +162,7 @@ class _MembersSection extends StatelessWidget {
             onChanged: (value) => onChanged(user.uid, value ?? false),
             title: Text(user.displayName ?? 'No name'),
             subtitle: Text(user.contact),
-            secondary: user.hasAccount || (onEdit == null && onLink == null)
+            secondary: onEdit == null && onLink == null
                 ? null
                 : Row(
                     mainAxisSize: MainAxisSize.min,
@@ -173,7 +173,7 @@ class _MembersSection extends StatelessWidget {
                           tooltip: 'Edit',
                           onPressed: () => onEdit?.call(user),
                         ),
-                      if (onLink != null)
+                      if (onLink != null && !user.hasAccount)
                         IconButton(
                           icon: const Icon(Icons.link),
                           tooltip: 'Link to account',

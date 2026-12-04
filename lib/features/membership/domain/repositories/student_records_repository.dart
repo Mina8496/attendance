@@ -23,4 +23,7 @@ abstract class StudentRecordsRepository {
     required String recordId,
     required String accountUid,
   });
+
+  /// يجيب بيانات مستخدم واحد (لتعديل بياناتي أنا).
+  Future<AppUser?> getUser(String id);
 }

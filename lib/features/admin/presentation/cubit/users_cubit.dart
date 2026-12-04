@@ -31,7 +31,7 @@ class UsersCubit extends Cubit<UsersState> {
     emit(
       state.copyWith(
         status: UsersStatus.loaded,
-        users: users,
+                users: users.where((user) => user.hasAccount).toList(),
         clearError: true,
       ),
     );

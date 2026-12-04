@@ -23,6 +23,9 @@ class _FakeRepo implements StudentRecordsRepository {
     added.add((name: name, phone: phone, classId: classId));
   }
 
+    @override
+  Future<AppUser?> getUser(String id) async => null;
+
   @override
   Future<void> updateStudent({
     required String id,

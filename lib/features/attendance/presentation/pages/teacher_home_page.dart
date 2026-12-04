@@ -5,6 +5,7 @@ import '../../../auth/domain/entities/user_role.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../classes/presentation/cubit/classes_state.dart';
 import '../../data/datasources/attendance_remote_data_source.dart';
+import '../../../membership/presentation/widgets/edit_profile_button.dart';
 import '../../../membership/presentation/pages/class_students_page.dart';
 import '../../../membership/presentation/pages/join_requests_page.dart';
 import '../../data/repositories/attendance_repository_impl.dart';
@@ -29,6 +30,7 @@ class TeacherHomePage extends StatelessWidget {
         appBar: AppBar(
           title: const Text('My classes'),
           actions: [
+            EditProfileButton(uid: teacherId),
             IconButton(
               onPressed: () => context.read<AuthCubit>().signOut(),
               icon: const Icon(Icons.logout),
