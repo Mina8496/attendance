@@ -1,0 +1,109 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../../auth/domain/entities/app_user.dart';
+import '../../../auth/domain/entities/user_role.dart';
+import '../../../classes/domain/entities/school_class.dart';
+import '../../domain/entities/attendance_sheet.dart';
+import '../../domain/entities/attendance_status.dart';
+
+abstract class AttendanceRemoteDataSource {
+  Stream<List<SchoolClass>> watchTeacherClasses(String teacherId);
+  Future<List<AppUser>> getStudents(List<String> studentIds);
+  Future<AttendanceSheet?> getSheet(String classId, String date);
+  Future<void> saveSheet(AttendanceSheet sheet);
+}
+
+class FirestoreAttendanceRemoteDataSource
+    implements AttendanceRemoteDataSource {
+  FirestoreAttendanceRemoteDataSource({FirebaseFirestore? firestore})
+    : _db = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _db;
+
+  @override
+  Stream<List<SchoolClass>> watchTeacherClasses(String teacherId) {
+    // من غير orderBy عشان ما نحتاجش index، والترتيب بيتم هنا
+    return _db
+        .collection('classes')
+        .where('teacherIds', arrayContains: teacherId)
+        .snapshots()
+        .map((snapshot) {
+          final classes = snapshot.docs.map((doc) {
+            final data = doc.data();
+            return SchoolClass(
+              id: doc.id,
+              name: data['name'] as String? ?? '',
+              teacherIds: (data['teacherIds'] as List<dynamic>? ?? const [])
+                  .cast<String>(),
+              studentIds: (data['studentIds'] as List<dynamic>? ?? const [])
+                  .cast<String>(),
+            );
+          }).toList();
+          classes.sort((a, b) => a.name.compareTo(b.name));
+          return classes;
+        });
+  }
+
+  @override
+  Future<List<AppUser>> getStudents(List<String> studentIds) async {
+    if (studentIds.isEmpty) return [];
+    final ids = studentIds.toSet();
+
+    // الخادم مسموح له يقرأ المستخدمين اللي دورهم student بس (من القواعد)،
+    // فبنجيبهم كلهم وبنفلتر على مخدومين الفصل.
+    final snapshot = await _db
+        .collection('users')
+        .where('role', isEqualTo: UserRole.student.name)
+        .get();
+
+    final students = snapshot.docs.where((doc) => ids.contains(doc.id)).map((
+      doc,
+    ) {
+      final data = doc.data();
+      return AppUser(
+        uid: doc.id,
+        email: data['email'] as String?,
+        displayName: data['displayName'] as String?,
+        role: UserRole.student,
+      );
+    }).toList();
+
+    students.sort(
+      (a, b) => (a.displayName ?? a.email ?? '').toLowerCase().compareTo(
+        (b.displayName ?? b.email ?? '').toLowerCase(),
+      ),
+    );
+    return students;
+  }
+
+  @override
+  Future<AttendanceSheet?> getSheet(String classId, String date) async {
+    final doc = await _db.collection('attendance').doc('${classId}_$date').get();
+    final data = doc.data();
+    if (data == null) return null;
+
+    final raw = data['records'] as Map<String, dynamic>? ?? const {};
+    return AttendanceSheet(
+      classId: classId,
+      date: date,
+      takenBy: data['takenBy'] as String? ?? '',
+      records: {
+        for (final entry in raw.entries)
+          entry.key: ?AttendanceStatus.fromString(entry.value as String?),
+      },
+    );
+  }
+
+  @override
+  Future<void> saveSheet(AttendanceSheet sheet) {
+    return _db.collection('attendance').doc(sheet.id).set({
+      'classId': sheet.classId,
+      'date': sheet.date,
+      'takenBy': sheet.takenBy,
+      'records': {
+        for (final entry in sheet.records.entries) entry.key: entry.value.name,
+      },
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+}

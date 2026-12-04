@@ -3,6 +3,7 @@ import 'package:attendance/features/auth/domain/entities/app_user.dart';
 import 'package:attendance/features/auth/domain/entities/user_role.dart';
 import 'package:attendance/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:attendance/features/auth/presentation/pages/pending_approval_page.dart';
+import '../../../attendance/presentation/pages/teacher_home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cubit/auth_state.dart';
@@ -46,8 +47,9 @@ class AuthGate extends StatelessWidget {
       case UserRole.admin:
         return const AdminHomePage();
       case UserRole.teacher:
+        return TeacherHomePage(teacherId: user.uid);
       case UserRole.student:
-        // مؤقتًا: هنعمل شاشة الخادم والمخدوم في الخطوات الجاية
+        // مؤقتًا: هنعمل شاشة المخدوم في الخطوة الجاية
         return HomePage(title: user.role.label);
     }
   }
