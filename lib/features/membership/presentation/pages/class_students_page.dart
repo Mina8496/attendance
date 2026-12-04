@@ -5,8 +5,9 @@ import '../../data/repositories/firestore_membership_repository.dart';
 import '../cubit/class_students_cubit.dart';
 import '../cubit/class_students_state.dart';
 import '../cubit/load_status.dart';
+import '../widgets/student_form_dialog.dart';
 
-/// الخادم يضيف أو يشيل أي مخدوم مسجّل من فصله
+/// الخادم يضيف أو يشيل أي مخدوم من فصله، ويضيف مخدوم من غير حساب
 class ClassStudentsPage extends StatelessWidget {
   const ClassStudentsPage({
     super.key,
@@ -24,14 +25,15 @@ class ClassStudentsPage extends StatelessWidget {
         classId: classId,
         repository: FirestoreMembershipRepository(),
       ),
-      child: _View(className: className),
+      child: _View(classId: classId, className: className),
     );
   }
 }
 
 class _View extends StatelessWidget {
-  const _View({required this.className});
+  const _View({required this.classId, required this.className});
 
+  final String classId;
   final String className;
 
   @override
@@ -46,7 +48,16 @@ class _View extends StatelessWidget {
           ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(className)),
+        appBar: AppBar(
+          title: Text(className),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.person_add),
+              tooltip: 'Add student without account',
+              onPressed: () => showStudentFormDialog(context, classId: classId),
+            ),
+          ],
+        ),
         body: BlocBuilder<ClassStudentsCubit, ClassStudentsState>(
           builder: (context, state) {
             switch (state.loadStatus) {
@@ -57,7 +68,9 @@ class _View extends StatelessWidget {
               case LoadStatus.ready:
                 final schoolClass = state.schoolClass;
                 if (schoolClass == null) {
-                  return const Center(child: Text('This class is not available.'));
+                  return const Center(
+                    child: Text('This class is not available.'),
+                  );
                 }
                 final visible = state.visibleStudents;
                 return Column(
@@ -88,6 +101,16 @@ class _View extends StatelessWidget {
                                       .setStudent(student.uid, value ?? false),
                                   title: Text(student.displayName ?? 'No name'),
                                   subtitle: Text(student.contact),
+                                  secondary: student.hasAccount
+                                      ? null
+                                      : IconButton(
+                                          icon: const Icon(Icons.edit),
+                                          tooltip: 'Edit',
+                                          onPressed: () => showStudentFormDialog(
+                                            context,
+                                            editing: student,
+                                          ),
+                                        ),
                                 );
                               },
                             ),

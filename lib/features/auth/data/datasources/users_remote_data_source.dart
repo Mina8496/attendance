@@ -87,18 +87,22 @@ class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
 
   @override
   Stream<List<AppUser>> watchAllUsers() {
-    return _db.collection('users').snapshots().map(
-      (snapshot) => snapshot.docs.map((doc) {
-        final data = doc.data();
-        return AppUser(
-          uid: doc.id,
-          email: data['email'] as String?,
-          displayName: data['displayName'] as String?,
-          phone: data['phone'] as String?,
-          role: UserRole.fromString(data['role'] as String?),
+    return _db
+        .collection('users')
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs.map((doc) {
+            final data = doc.data();
+            return AppUser(
+              uid: doc.id,
+              email: data['email'] as String?,
+              displayName: data['displayName'] as String?,
+              phone: data['phone'] as String?,
+              hasAccount: data['hasAccount'] as bool? ?? true,
+              role: UserRole.fromString(data['role'] as String?),
+            );
+          }).toList(),
         );
-      }).toList(),
-    );
   }
 
   @override

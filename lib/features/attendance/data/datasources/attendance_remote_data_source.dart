@@ -64,6 +64,7 @@ class FirestoreAttendanceRemoteDataSource
         uid: doc.id,
         email: data['email'] as String?,
         displayName: data['displayName'] as String?,
+                hasAccount: data['hasAccount'] as bool? ?? true,
         role: UserRole.student,
       );
     }).toList();

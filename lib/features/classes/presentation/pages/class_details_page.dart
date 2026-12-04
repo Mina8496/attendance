@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../admin/data/repositories/users_admin_repository_impl.dart';
 import '../../../auth/data/datasources/users_remote_data_source.dart';
 import '../../../membership/presentation/pages/join_requests_page.dart';
+import '../../../membership/presentation/widgets/link_student_dialog.dart';
+import '../../../membership/presentation/widgets/student_form_dialog.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/domain/entities/user_role.dart';
 import '../../data/datasources/classes_remote_data_source.dart';
@@ -24,13 +26,15 @@ class ClassDetailsPage extends StatelessWidget {
         classes: ClassesRepositoryImpl(FirestoreClassesRemoteDataSource()),
         users: UsersAdminRepositoryImpl(FirestoreUsersRemoteDataSource()),
       ),
-      child: const _ClassDetailsView(),
+      child: _ClassDetailsView(classId: classId),
     );
   }
 }
 
 class _ClassDetailsView extends StatelessWidget {
-  const _ClassDetailsView();
+  const _ClassDetailsView({required this.classId});
+
+  final String classId;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +53,13 @@ class _ClassDetailsView extends StatelessWidget {
             appBar: AppBar(
               title: Text(state.schoolClass?.name ?? 'Class'),
               actions: [
+                IconButton(
+                  icon: const Icon(Icons.person_add),
+                  tooltip: 'Add student without account',
+                  onPressed: state.schoolClass == null
+                      ? null
+                      : () => showStudentFormDialog(context, classId: classId),
+                ),
                 IconButton(
                   icon: const Icon(Icons.how_to_reg),
                   tooltip: 'Join requests',
@@ -97,6 +108,12 @@ class _ClassDetailsView extends StatelessWidget {
               users: state.students,
               selectedIds: schoolClass.studentIds,
               onChanged: cubit.setStudent,
+              onEdit: (user) => showStudentFormDialog(
+                context,
+                classId: classId,
+                editing: user,
+              ),
+              onLink: (user) => showLinkStudentDialog(context, user),
             ),
           ],
         );
@@ -110,12 +127,18 @@ class _MembersSection extends StatelessWidget {
     required this.users,
     required this.selectedIds,
     required this.onChanged,
+    this.onEdit,
+    this.onLink,
   });
 
   final String title;
   final List<AppUser> users;
   final List<String> selectedIds;
   final void Function(String uid, bool assigned) onChanged;
+
+  /// تعديل وربط: بيظهروا للمخدوم من غير حساب بس
+  final void Function(AppUser user)? onEdit;
+  final void Function(AppUser user)? onLink;
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +162,25 @@ class _MembersSection extends StatelessWidget {
             onChanged: (value) => onChanged(user.uid, value ?? false),
             title: Text(user.displayName ?? 'No name'),
             subtitle: Text(user.contact),
+            secondary: user.hasAccount || (onEdit == null && onLink == null)
+                ? null
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (onEdit != null)
+                        IconButton(
+                          icon: const Icon(Icons.edit),
+                          tooltip: 'Edit',
+                          onPressed: () => onEdit?.call(user),
+                        ),
+                      if (onLink != null)
+                        IconButton(
+                          icon: const Icon(Icons.link),
+                          tooltip: 'Link to account',
+                          onPressed: () => onLink?.call(user),
+                        ),
+                    ],
+                  ),
           ),
       ],
     );

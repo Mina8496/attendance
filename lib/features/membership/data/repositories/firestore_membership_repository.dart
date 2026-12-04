@@ -62,6 +62,7 @@ class FirestoreMembershipRepository implements MembershipRepository {
               email: data['email'] as String?,
               displayName: data['displayName'] as String?,
               phone: data['phone'] as String?,
+                            hasAccount: data['hasAccount'] as bool? ?? true,
               role: UserRole.student,
             );
           }).toList();
