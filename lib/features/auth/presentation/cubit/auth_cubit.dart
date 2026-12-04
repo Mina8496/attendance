@@ -46,12 +46,18 @@ class AuthCubit extends Cubit<AuthState> {
     await _run(() => _repository.signIn(email: email, password: password));
   }
 
-  Future<void> signUp(String email, String password, String displayName) async {
+  Future<void> signUp({
+    required String email,
+    required String password,
+    required String displayName,
+    required String phone,
+  }) async {
     await _run(
       () => _repository.signUp(
         email: email,
         password: password,
         displayName: displayName,
+        phone: phone,
       ),
     );
   }

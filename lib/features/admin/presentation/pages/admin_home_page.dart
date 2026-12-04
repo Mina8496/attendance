@@ -108,7 +108,7 @@ class _UserTile extends StatelessWidget {
         user.role == UserRole.pending ? Icons.hourglass_top : Icons.person,
       ),
       title: Text(user.displayName ?? 'No name'),
-      subtitle: Text(user.email ?? ''),
+      subtitle: Text(user.contact),
       trailing: user.role == UserRole.admin
           ? const Chip(label: Text('Admin'))
           : DropdownButton<UserRole>(

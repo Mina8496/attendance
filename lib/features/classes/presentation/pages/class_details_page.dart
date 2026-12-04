@@ -119,7 +119,7 @@ class _MembersSection extends StatelessWidget {
             value: selectedIds.contains(user.uid),
             onChanged: (value) => onChanged(user.uid, value ?? false),
             title: Text(user.displayName ?? 'No name'),
-            subtitle: Text(user.email ?? ''),
+            subtitle: Text(user.contact),
           ),
       ],
     );

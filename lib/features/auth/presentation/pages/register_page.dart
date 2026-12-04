@@ -1,4 +1,5 @@
 import 'package:attendance/core/utils/app_images.dart';
+import 'package:attendance/core/utils/phone.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -17,12 +18,14 @@ class _RegisterPageState extends State<RegisterPage> {
   final _displayName = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _phone = TextEditingController();
 
   @override
   void dispose() {
     _displayName.dispose();
     _email.dispose();
     _password.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -52,10 +55,23 @@ class _RegisterPageState extends State<RegisterPage> {
                       controller: _displayName,
                       keyboardType: TextInputType.name,
                       decoration: const InputDecoration(labelText: 'Name'),
-                      validator: (v) => v == null || v.trim().isEmpty ? 'Enter a valid Name' : null,
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? 'Enter a valid Name'
+                          : null,
+                    ),
+
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Phone number',
+                      ),
+                      validator: (v) => v == null || !isValidPhone(v)
+                          ? 'Enter a valid phone number'
+                          : null,
                     ),
                     const SizedBox(height: 16),
-
                     TextFormField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
@@ -85,9 +101,10 @@ class _RegisterPageState extends State<RegisterPage> {
                               : () {
                                   if (_formKey.currentState!.validate()) {
                                     context.read<AuthCubit>().signUp(
-                                      _email.text,
-                                      _password.text,
-                                      _displayName.text,
+                                      email: _email.text,
+                                      password: _password.text,
+                                      displayName: _displayName.text,
+                                      phone: _phone.text,
                                     );
                                   }
                                 },

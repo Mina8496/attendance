@@ -96,6 +96,7 @@ class _FakeAuthRepository implements AuthRepository {
   @override
   Future<AppUser> signUp({
     required String displayName,
+        required String phone,
     required String email,
     required String password,
   }) async {

@@ -5,6 +5,7 @@ abstract class AuthRepository {
   Future<AppUser> signIn({required String email, required String password});
   Future<AppUser> signUp({
     required String displayName,
+    required String phone,
     required String email,
     required String password,
   });

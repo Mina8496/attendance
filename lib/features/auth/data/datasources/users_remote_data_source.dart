@@ -3,13 +3,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/entities/user_role.dart';
 
-typedef UserProfile = ({UserRole role, String? displayName});
+typedef UserProfile = ({UserRole role, String? displayName, String? phone});
 
 abstract class UsersRemoteDataSource {
   Future<void> createProfile({
     required String uid,
     required String email,
     String? displayName,
+    String? phone,
   });
 
   /// يعمل المستند لو مش موجود (بدور pending)، ولو موجود ما بيعملش حاجة.
@@ -17,6 +18,7 @@ abstract class UsersRemoteDataSource {
     required String uid,
     required String email,
     String? displayName,
+    String? phone,
   });
 
   Stream<UserProfile> watchProfile(String uid);
@@ -42,10 +44,12 @@ class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
     required String uid,
     required String email,
     String? displayName,
+    String? phone,
   }) {
     return _doc(uid).set({
       'email': email,
       'displayName': displayName,
+      'phone': phone,
       'role': UserRole.pending.name, // دايمًا pending عند التسجيل
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -56,10 +60,16 @@ class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
     required String uid,
     required String email,
     String? displayName,
+    String? phone,
   }) async {
     final doc = await _doc(uid).get();
     if (!doc.exists) {
-      await createProfile(uid: uid, email: email, displayName: displayName);
+      await createProfile(
+        uid: uid,
+        email: email,
+        displayName: displayName,
+        phone: phone,
+      );
     }
   }
 
@@ -70,6 +80,7 @@ class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
       return (
         role: UserRole.fromString(data?['role'] as String?),
         displayName: data?['displayName'] as String?,
+        phone: data?['phone'] as String?,
       );
     });
   }
@@ -83,6 +94,7 @@ class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
           uid: doc.id,
           email: data['email'] as String?,
           displayName: data['displayName'] as String?,
+          phone: data['phone'] as String?,
           role: UserRole.fromString(data['role'] as String?),
         );
       }).toList(),

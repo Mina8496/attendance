@@ -2,6 +2,7 @@ import 'package:rxdart/rxdart.dart';
 
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
+import 'package:attendance/core/utils/phone.dart';
 import '../datasources/auth_remote_data_source.dart';
 import '../datasources/users_remote_data_source.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -31,6 +32,7 @@ class AuthRepositoryImpl implements AuthRepository {
               uid: user.uid,
               email: user.email,
               displayName: profile.displayName ?? user.displayName,
+              phone: profile.phone,
               role: profile.role,
             ),
           );
@@ -42,17 +44,21 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String password,
     required String displayName,
+    required String phone,
   }) => _guard(() async {
     final user = await _remote.signUp(email, password);
+    final cleanPhone = normalizePhone(phone);
     await _users.createProfile(
       uid: user.uid,
       email: email.trim(),
       displayName: displayName.trim(),
+      phone: cleanPhone,
     );
     return AppUser(
       uid: user.uid,
       email: user.email,
       displayName: displayName.trim(),
+      phone: cleanPhone,
     );
   });
 
