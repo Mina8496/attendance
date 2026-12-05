@@ -72,7 +72,10 @@ class _View extends StatelessWidget {
                     child: Text('This class is not available.'),
                   );
                 }
-                final visible = state.visibleStudents;
+                // الخادم بيشوف أعضاء فصله بس (الانضمام بيتم بطلبات الانضمام)
+                final visible = state.visibleStudents
+                    .where((s) => schoolClass.studentIds.contains(s.uid))
+                    .toList();
                 return Column(
                   children: [
                     Padding(

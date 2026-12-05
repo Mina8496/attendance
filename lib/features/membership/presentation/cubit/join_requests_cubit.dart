@@ -46,6 +46,9 @@ class JoinRequestsCubit extends Cubit<JoinRequestsState> {
   Future<void> approve(JoinRequest request) =>
       _run(() => _repository.approveRequest(request));
 
+  Future<void> approveAsTeacher(JoinRequest request) =>
+      _run(() => _repository.approveRequestAsTeacher(request));
+
   Future<void> reject(JoinRequest request) =>
       _run(() => _repository.removeRequest(request.classId, request.studentId));
 
@@ -54,7 +57,11 @@ class JoinRequestsCubit extends Cubit<JoinRequestsState> {
     try {
       await action();
     } catch (error, stackTrace) {
-      developer.log('Request action error', error: error, stackTrace: stackTrace);
+      developer.log(
+        'Request action error',
+        error: error,
+        stackTrace: stackTrace,
+      );
       emit(
         state.copyWith(
           errorMessage: 'Could not update the request. Please try again.',

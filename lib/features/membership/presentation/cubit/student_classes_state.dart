@@ -20,6 +20,9 @@ class StudentClassesState {
   final LoadStatus loadStatus;
   final List<StudentClassItem> items;
   final String? errorMessage;
+    /// عدد الفصول اللي المستخدم طالب الانضمام ليها ولسه مستني
+  int get requestedCount =>
+      items.where((i) => i.membership == ClassMembership.requested).length;
 
   StudentClassesState copyWith({
     LoadStatus? loadStatus,

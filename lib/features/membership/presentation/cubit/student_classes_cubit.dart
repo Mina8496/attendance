@@ -10,12 +10,16 @@ import '../../domain/repositories/membership_repository.dart';
 import 'load_status.dart';
 import 'student_classes_state.dart';
 
+/// أقصى عدد فصول يقدر الحساب الجديد (pending) يطلبها وهو مستني القبول
+const kMaxPendingRequests = 2;
+
 typedef _Data = ({List<SchoolClass> classes, Set<String> requested});
 
 class StudentClassesCubit extends Cubit<StudentClassesState> {
   StudentClassesCubit({
     required this.student,
     required MembershipRepository repository,
+    this.maxRequests,
   }) : _repository = repository,
        super(const StudentClassesState()) {
     _subscription =
@@ -42,6 +46,9 @@ class StudentClassesCubit extends Cubit<StudentClassesState> {
   }
 
   final AppUser student;
+
+  /// لو محدد: أقصى عدد طلبات معلّقة (بنستخدمه للحساب الجديد pending بس)
+  final int? maxRequests;
   final MembershipRepository _repository;
   late final StreamSubscription<_Data> _subscription;
 
@@ -64,9 +71,23 @@ class StudentClassesCubit extends Cubit<StudentClassesState> {
     );
   }
 
-  Future<void> requestToJoin(SchoolClass schoolClass) => _run(
-    () => _repository.requestToJoin(schoolClass: schoolClass, student: student),
-  );
+  Future<void> requestToJoin(SchoolClass schoolClass) async {
+    final max = maxRequests;
+    if (max != null && state.requestedCount >= max) {
+      emit(state.copyWith(clearError: true));
+      emit(
+        state.copyWith(
+          errorMessage:
+              'You can request up to $max classes while waiting for approval.',
+        ),
+      );
+      return;
+    }
+    await _run(
+      () =>
+          _repository.requestToJoin(schoolClass: schoolClass, student: student),
+    );
+  }
 
   Future<void> cancelRequest(String classId) =>
       _run(() => _repository.removeRequest(classId, student.uid));

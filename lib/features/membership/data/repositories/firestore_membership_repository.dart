@@ -104,14 +104,42 @@ class FirestoreMembershipRepository implements MembershipRepository {
     });
   }
 
-  @override
+    @override
   Future<void> approveRequest(JoinRequest request) {
     final batch = _db.batch();
+    // الحساب pending بيبقى مخدوم (ولو مخدوم أصلًا مفيش تغيير).
+    // approvedClassId بيثبّت للقواعد إن الخادم ده مسؤول عن الفصل اللي اتقدّم له.
+    batch.update(_db.collection('users').doc(request.studentId), {
+      'role': UserRole.student.name,
+      'approvedClassId': request.classId,
+    });
     batch.update(_class(request.classId), {
       'studentIds': FieldValue.arrayUnion([request.studentId]),
     });
     batch.delete(_requestAtClass(request.classId, request.studentId));
     batch.delete(_requestAtStudent(request.classId, request.studentId));
+    return batch.commit();
+  }
+
+  @override
+  Future<void> approveRequestAsTeacher(JoinRequest request) async {
+    final studentId = request.studentId;
+    final user = _db.collection('users').doc(studentId);
+
+    // كل طلباته (ممكن يكون طلب فصلين) بنمسحها، عشان ما يفضلش له طلب
+    // معلّق عند خادم تاني (لو اتوافق عليه كمخدوم هيتحوّل من خادم لمخدوم).
+    final others = await user.collection('joinRequests').get();
+    final classIds = {request.classId, ...others.docs.map((d) => d.id)};
+
+    final batch = _db.batch();
+    batch.update(user, {'role': UserRole.teacher.name});
+    batch.update(_class(request.classId), {
+      'teacherIds': FieldValue.arrayUnion([studentId]),
+    });
+    for (final classId in classIds) {
+      batch.delete(_requestAtClass(classId, studentId));
+      batch.delete(_requestAtStudent(classId, studentId));
+    }
     return batch.commit();
   }
 

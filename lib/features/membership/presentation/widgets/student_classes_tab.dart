@@ -5,9 +5,12 @@ import '../cubit/load_status.dart';
 import '../cubit/student_classes_cubit.dart';
 import '../cubit/student_classes_state.dart';
 
-/// تاب "Classes" عند المخدوم: يشوف الفصول ويطلب الانضمام
+/// قايمة الفصول: المخدوم يشوفها ويطلب الانضمام.
+/// isPending = الحساب لسه مستني القبول: من غير إلغاء وبحد أقصى للطلبات.
 class StudentClassesTab extends StatelessWidget {
-  const StudentClassesTab({super.key});
+  const StudentClassesTab({super.key, this.isPending = false});
+
+  final bool isPending;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +35,9 @@ class StudentClassesTab extends StatelessWidget {
                 return const Center(child: Text('No classes yet.'));
               }
               final cubit = context.read<StudentClassesCubit>();
-              return ListView.separated(
+              final limitReached =
+                  isPending && state.requestedCount >= kMaxPendingRequests;
+              final list = ListView.separated(
                 itemCount: state.items.length,
                 separatorBuilder: (context, index) => const Divider(height: 1),
                 itemBuilder: (context, index) {
@@ -48,21 +53,38 @@ class StudentClassesTab extends StatelessWidget {
                       return ListTile(
                         title: Text(c.name),
                         subtitle: const Text('Waiting for approval'),
-                        trailing: TextButton(
-                          onPressed: () => cubit.cancelRequest(c.id),
-                          child: const Text('Cancel'),
-                        ),
+                        trailing: isPending
+                            ? null
+                            : TextButton(
+                                onPressed: () => cubit.cancelRequest(c.id),
+                                child: const Text('Cancel'),
+                              ),
                       );
                     case ClassMembership.none:
                       return ListTile(
                         title: Text(c.name),
                         trailing: FilledButton.tonal(
-                          onPressed: () => cubit.requestToJoin(c),
+                          onPressed: limitReached
+                              ? null
+                              : () => cubit.requestToJoin(c),
                           child: const Text('Request to join'),
                         ),
                       );
                   }
                 },
+              );
+              if (!isPending) return list;
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Text(
+                      'Choose your class (up to $kMaxPendingRequests). '
+                      'You cannot cancel while waiting.',
+                    ),
+                  ),
+                  Expanded(child: list),
+                ],
               );
           }
         },

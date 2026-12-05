@@ -10,12 +10,17 @@ abstract class MembershipRepository {
 
   // ---- للخادم والمدير: طلبات الانضمام ----
   Stream<List<JoinRequest>> watchClassRequests(String classId);
+
+  /// موافقة كمخدوم: الحساب الـ pending بيبقى مخدوم وبيتضاف للفصل
   Future<void> approveRequest(JoinRequest request);
+
+  /// للمدير بس: موافقة كخادم للفصل (وبيمسح باقي طلبات الحساب ده)
+  Future<void> approveRequestAsTeacher(JoinRequest request);
 
   /// بيمسح الطلب (رفض من الخادم/المدير، أو إلغاء من المخدوم)
   Future<void> removeRequest(String classId, String studentId);
 
-  // ---- للمخدوم ----
+  // ---- للمخدوم (والحساب الجديد) ----
   Stream<List<SchoolClass>> watchAllClasses();
   Stream<Set<String>> watchMyRequestedClassIds(String studentId);
   Future<void> requestToJoin({

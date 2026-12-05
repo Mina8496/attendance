@@ -70,6 +70,7 @@ class _ClassDetailsView extends StatelessWidget {
                             builder: (_) => JoinRequestsPage(
                               classId: state.schoolClass!.id,
                               className: state.schoolClass!.name,
+                                                            canAssignTeacher: true,
                             ),
                           ),
                         ),

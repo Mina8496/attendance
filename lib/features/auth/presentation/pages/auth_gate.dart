@@ -43,7 +43,7 @@ class AuthGate extends StatelessWidget {
   Widget _homeFor(AppUser user) {
     switch (user.role) {
       case UserRole.pending:
-        return const PendingApprovalPage();
+                return PendingApprovalPage(user: user);
       case UserRole.admin:
         return const AdminHomePage();
       case UserRole.teacher:

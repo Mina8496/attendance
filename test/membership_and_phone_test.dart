@@ -46,6 +46,10 @@ class _FakeMembershipRepository implements MembershipRepository {
       _record('approve:${request.classId}:${request.studentId}');
 
   @override
+  Future<void> approveRequestAsTeacher(JoinRequest request) =>
+      _record('approveTeacher:${request.classId}:${request.studentId}');
+
+  @override
   Future<void> removeRequest(String classId, String studentId) =>
       _record('remove:$classId:$studentId');
 
@@ -186,7 +190,10 @@ void main() {
       await cubit.approve(request);
       expect(repo.calls, ['approve:c1:s1']);
     });
-
+    test('approveAsTeacher calls approveRequestAsTeacher', () async {
+      await cubit.approveAsTeacher(request);
+      expect(repo.calls, ['approveTeacher:c1:s1']);
+    });
     test('reject removes the request', () async {
       await cubit.reject(request);
       expect(repo.calls, ['remove:c1:s1']);
@@ -243,5 +250,35 @@ void main() {
         'Could not send the request. Please try again.',
       );
     });
+        test('pending limit: allows up to the max, then blocks', () async {
+      final limited = StudentClassesCubit(
+        student: const AppUser(uid: 'me'),
+        repository: repo,
+        maxRequests: 2,
+      );
+      addTearDown(limited.close);
+
+      const a = SchoolClass(id: 'a', name: 'A');
+      const b = SchoolClass(id: 'b', name: 'B');
+      const c = SchoolClass(id: 'c', name: 'C');
+      repo.allClassesController.add([a, b, c]);
+
+      repo.myRequestsController.add({'a'});
+      await _pump();
+      await limited.requestToJoin(c);
+      expect(repo.calls, ['request:c:me']);
+
+      repo.myRequestsController.add({'a', 'b'});
+      await _pump();
+      await limited.requestToJoin(c);
+
+      expect(repo.calls, ['request:c:me']); // مفيش طلب جديد
+      expect(
+        limited.state.errorMessage,
+        'You can request up to 2 classes while waiting for approval.',
+      );
+    });
   });
+
+
 }
