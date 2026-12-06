@@ -11,7 +11,7 @@ import 'load_status.dart';
 import 'student_classes_state.dart';
 
 /// أقصى عدد فصول يقدر الحساب الجديد (pending) يطلبها وهو مستني القبول
-const kMaxPendingRequests = 2;
+const kMaxPendingRequests = 1;
 
 typedef _Data = ({List<SchoolClass> classes, Set<String> requested});
 

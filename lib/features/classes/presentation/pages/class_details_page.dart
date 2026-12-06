@@ -6,6 +6,7 @@ import '../../../auth/data/datasources/users_remote_data_source.dart';
 import '../../../membership/presentation/pages/join_requests_page.dart';
 import '../../../membership/presentation/widgets/link_student_dialog.dart';
 import '../../../membership/presentation/widgets/student_form_dialog.dart';
+import '../../../membership/presentation/pages/link_requests_page.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/domain/entities/user_role.dart';
 import '../../data/datasources/classes_remote_data_source.dart';
@@ -54,6 +55,20 @@ class _ClassDetailsView extends StatelessWidget {
               title: Text(state.schoolClass?.name ?? 'Class'),
               actions: [
                 IconButton(
+                  icon: const Icon(Icons.link),
+                  tooltip: 'Link requests',
+                  onPressed: state.schoolClass == null
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => LinkRequestsPage(
+                              classId: state.schoolClass!.id,
+                              className: state.schoolClass!.name,
+                            ),
+                          ),
+                        ),
+                ),
+                IconButton(
                   icon: const Icon(Icons.person_add),
                   tooltip: 'Add student without account',
                   onPressed: state.schoolClass == null
@@ -70,7 +85,7 @@ class _ClassDetailsView extends StatelessWidget {
                             builder: (_) => JoinRequestsPage(
                               classId: state.schoolClass!.id,
                               className: state.schoolClass!.name,
-                                                            canAssignTeacher: true,
+                              canAssignTeacher: true,
                             ),
                           ),
                         ),
@@ -85,7 +100,6 @@ class _ClassDetailsView extends StatelessWidget {
   }
 
   Widget _body(BuildContext context, ClassDetailsState state) {
-    final schoolClass = state.schoolClass;
     switch (state.status) {
       case ClassDetailsStatus.loading:
         return const Center(child: CircularProgressIndicator());
@@ -94,31 +108,64 @@ class _ClassDetailsView extends StatelessWidget {
       case ClassDetailsStatus.notFound:
         return const Center(child: Text('This class no longer exists.'));
       case ClassDetailsStatus.loaded:
-        final cubit = context.read<ClassDetailsCubit>();
-        return ListView(
-          children: [
-            _MembersSection(
-              title: UserRole.teacher.label,
-              users: state.teachers,
-              selectedIds: schoolClass!.teacherIds,
-              onChanged: cubit.setTeacher,
-            ),
-            const Divider(),
-            _MembersSection(
-              title: UserRole.student.label,
-              users: state.students,
-              selectedIds: schoolClass.studentIds,
-              onChanged: cubit.setStudent,
-              onEdit: (user) => showStudentFormDialog(
-                context,
-                classId: classId,
-                editing: user,
-              ),
-              onLink: (user) => showLinkStudentDialog(context, user),
-            ),
-          ],
-        );
+        return _ClassBody(classId: classId, state: state);
     }
+  }
+}
+
+/// محتوى الفصل: أعضاء الفصل بس، ومفتاح لعرض كل المستخدمين (للإضافة).
+/// المفتاح حالة شاشة بسيطة فمحطوط في State عادي.
+class _ClassBody extends StatefulWidget {
+  const _ClassBody({required this.classId, required this.state});
+
+  final String classId;
+  final ClassDetailsState state;
+
+  @override
+  State<_ClassBody> createState() => _ClassBodyState();
+}
+
+class _ClassBodyState extends State<_ClassBody> {
+  bool _showAll = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final schoolClass = state.schoolClass!;
+    final cubit = context.read<ClassDetailsCubit>();
+
+    return ListView(
+      children: [
+        SwitchListTile(
+          title: const Text('Add or remove people'),
+          subtitle: const Text('Turn on to see all users'),
+          value: _showAll,
+          onChanged: (value) => setState(() => _showAll = value),
+        ),
+        const Divider(height: 1),
+        _MembersSection(
+          title: UserRole.teacher.label,
+          users: state.teachers,
+          selectedIds: schoolClass.teacherIds,
+          showAll: _showAll,
+          onChanged: cubit.setTeacher,
+        ),
+        const Divider(),
+        _MembersSection(
+          title: UserRole.student.label,
+          users: state.students,
+          selectedIds: schoolClass.studentIds,
+          showAll: _showAll,
+          onChanged: cubit.setStudent,
+          onEdit: (user) => showStudentFormDialog(
+            context,
+            classId: widget.classId,
+            editing: user,
+          ),
+          onLink: (user) => showLinkStudentDialog(context, user),
+        ),
+      ],
+    );
   }
 }
 
@@ -127,6 +174,7 @@ class _MembersSection extends StatelessWidget {
     required this.title,
     required this.users,
     required this.selectedIds,
+    required this.showAll,
     required this.onChanged,
     this.onEdit,
     this.onLink,
@@ -135,6 +183,9 @@ class _MembersSection extends StatelessWidget {
   final String title;
   final List<AppUser> users;
   final List<String> selectedIds;
+
+  /// false = أعضاء الفصل بس، true = كل المستخدمين بالدور ده (للإضافة)
+  final bool showAll;
   final void Function(String uid, bool assigned) onChanged;
 
   /// تعديل وربط: بيظهروا للمخدوم من غير حساب بس
@@ -143,21 +194,29 @@ class _MembersSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final members = users.where((u) => selectedIds.contains(u.uid)).toList();
+    final visible = showAll ? users : members;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          child: Text(
+            '$title (${members.length})',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ),
-        if (users.isEmpty)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+        if (visible.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Text(
-              'No users with this role yet. Assign roles from the Users screen.',
+              showAll
+                  ? 'No users with this role yet. Assign roles from the Users screen.'
+                  : 'No one in this class yet.',
             ),
           ),
-        for (final user in users)
+        for (final user in visible)
           CheckboxListTile(
             value: selectedIds.contains(user.uid),
             onChanged: (value) => onChanged(user.uid, value ?? false),

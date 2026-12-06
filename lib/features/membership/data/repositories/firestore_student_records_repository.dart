@@ -1,14 +1,23 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/domain/entities/user_role.dart';
+import '../../domain/entities/link_request.dart';
 import '../../domain/repositories/student_records_repository.dart';
 
 class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
-  FirestoreStudentRecordsRepository({FirebaseFirestore? firestore})
-    : _db = firestore ?? FirebaseFirestore.instance;
+  FirestoreStudentRecordsRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  }) : _db = firestore ?? FirebaseFirestore.instance,
+       _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseFirestore _db;
+  final FirebaseAuth _auth;
+
+  CollectionReference<Map<String, dynamic>> _linkRequests(String classId) =>
+      _db.collection('classes').doc(classId).collection('linkRequests');
 
   @override
   Future<void> addStudent({
@@ -45,7 +54,7 @@ class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
     });
   }
 
-    @override
+  @override
   Future<AppUser?> getUser(String id) async {
     final doc = await _db.collection('users').doc(id).get();
     final data = doc.data();
@@ -162,6 +171,58 @@ class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
 
     await _commitAll(addOps);
     await _commitAll(removeOps);
+  }
+
+  // ---- طلبات الربط ----
+
+  @override
+  Stream<List<LinkRequest>> watchLinkRequests(String classId) {
+    return _linkRequests(classId).snapshots().map((snapshot) {
+      final requests = snapshot.docs.map((doc) {
+        final data = doc.data();
+        return LinkRequest(
+          classId: classId,
+          recordId: doc.id,
+          recordName: data['recordName'] as String? ?? 'No name',
+          accountUid: data['accountUid'] as String? ?? '',
+          accountName: data['accountName'] as String? ?? 'No name',
+        );
+      }).toList();
+      requests.sort((a, b) => a.recordName.compareTo(b.recordName));
+      return requests;
+    });
+  }
+
+  @override
+  Future<void> requestLink({
+    required String classId,
+    required AppUser record,
+    required AppUser account,
+  }) {
+    final teacherId = _auth.currentUser?.uid;
+    if (teacherId == null) throw StateError('Not signed in');
+    return _linkRequests(classId).doc(record.uid).set({
+      'recordId': record.uid,
+      'recordName': record.displayName ?? 'No name',
+      'accountUid': account.uid,
+      'accountName': account.displayName ?? account.email ?? 'No name',
+      'requestedBy': teacherId,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
+  Future<void> approveLinkRequest(LinkRequest request) async {
+    await linkToAccount(
+      recordId: request.recordId,
+      accountUid: request.accountUid,
+    );
+    await _linkRequests(request.classId).doc(request.recordId).delete();
+  }
+
+  @override
+  Future<void> rejectLinkRequest(LinkRequest request) {
+    return _linkRequests(request.classId).doc(request.recordId).delete();
   }
 
   /// الـ batch حده 500 عملية، فبنقسم على دفعات 400.

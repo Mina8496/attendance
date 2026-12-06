@@ -1,4 +1,7 @@
-import 'package:attendance/features/auth/domain/entities/app_user.dart';
+import 'dart:async';
+
+import 'package:attendance/features/membership/domain/entities/link_request.dart';
+import 'package:attendance/features/membership/presentation/cubit/link_requests_cubit.dart';import 'package:attendance/features/auth/domain/entities/app_user.dart';
 import 'package:attendance/features/membership/domain/repositories/student_records_repository.dart';
 import 'package:attendance/features/membership/presentation/cubit/link_student_cubit.dart';
 import 'package:attendance/features/membership/presentation/cubit/load_status.dart';
@@ -12,6 +15,38 @@ class _FakeRepo implements StudentRecordsRepository {
   final added = <({String name, String? phone, String? classId})>[];
   final updated = <({String id, String name, String? phone})>[];
   final linked = <({String recordId, String accountUid})>[];
+    final linkRequestsController = StreamController<List<LinkRequest>>.broadcast();
+  final requestedLinks = <({String classId, String recordId, String accountUid})>[];
+  final approvedLinks = <String>[];
+  final rejectedLinks = <String>[];
+
+  @override
+  Stream<List<LinkRequest>> watchLinkRequests(String classId) =>
+      linkRequestsController.stream;
+
+  @override
+  Future<void> requestLink({
+    required String classId,
+    required AppUser record,
+    required AppUser account,
+  }) async {
+    if (error != null) throw error!;
+    requestedLinks.add(
+      (classId: classId, recordId: record.uid, accountUid: account.uid),
+    );
+  }
+
+  @override
+  Future<void> approveLinkRequest(LinkRequest request) async {
+    if (error != null) throw error!;
+    approvedLinks.add(request.recordId);
+  }
+
+  @override
+  Future<void> rejectLinkRequest(LinkRequest request) async {
+    if (error != null) throw error!;
+    rejectedLinks.add(request.recordId);
+  }
 
   @override
   Future<void> addStudent({
@@ -194,6 +229,67 @@ void main() {
 
       expect(cubit.state.linked, isFalse);
       expect(cubit.state.linking, isFalse);
+      expect(cubit.state.errorMessage, isNotNull);
+    });
+  });
+    group('LinkRequestsCubit', () {
+    const request = LinkRequest(
+      classId: 'c1',
+      recordId: 'rec1',
+      recordName: 'Mina',
+      accountUid: 'acc1',
+      accountName: 'Mina Account',
+    );
+    const record = AppUser(uid: 'rec1', displayName: 'Mina', hasAccount: false);
+    const account = AppUser(uid: 'acc1', displayName: 'Mina Account');
+
+    late _FakeRepo repo;
+    late LinkRequestsCubit cubit;
+
+    setUp(() {
+      repo = _FakeRepo();
+      cubit = LinkRequestsCubit(classId: 'c1', repository: repo);
+    });
+
+    tearDown(() async {
+      await cubit.close();
+      await repo.linkRequestsController.close();
+    });
+
+    test('loads the link requests of the class', () async {
+      repo.linkRequestsController.add([request]);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(cubit.state.loadStatus, LoadStatus.ready);
+      expect(cubit.state.requestFor('rec1')?.accountUid, 'acc1');
+      expect(cubit.state.requestFor('other'), isNull);
+    });
+
+    test('requestLink calls the repository', () async {
+      await cubit.requestLink(record: record, account: account);
+
+      expect(repo.requestedLinks, hasLength(1));
+      expect(repo.requestedLinks.first.classId, 'c1');
+      expect(repo.requestedLinks.first.recordId, 'rec1');
+      expect(repo.requestedLinks.first.accountUid, 'acc1');
+      expect(cubit.state.busy, isFalse);
+    });
+
+    test('approve calls the repository', () async {
+      await cubit.approve(request);
+      expect(repo.approvedLinks, ['rec1']);
+    });
+
+    test('reject calls the repository', () async {
+      await cubit.reject(request);
+      expect(repo.rejectedLinks, ['rec1']);
+    });
+
+    test('failure sets an error and stops being busy', () async {
+      repo.error = Exception('boom');
+      await cubit.approve(request);
+
+      expect(cubit.state.busy, isFalse);
       expect(cubit.state.errorMessage, isNotNull);
     });
   });
