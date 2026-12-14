@@ -1,32 +1,13 @@
+import 'package:attendance/core/widgets/animated_appear.dart';
+import 'package:attendance/core/widgets/state_views.dart';
+import 'package:attendance/core/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../admin/data/repositories/users_admin_repository_impl.dart';
 import '../../../attendance/domain/entities/attendance_sheet.dart';
 import '../../../attendance/presentation/widgets/attendance_widgets.dart';
-import '../../../auth/data/datasources/users_remote_data_source.dart';
-import '../../../classes/data/datasources/classes_remote_data_source.dart';
-import '../../../classes/data/repositories/classes_repository_impl.dart';
-import '../../data/datasources/reports_remote_data_source.dart';
-import '../../data/repositories/reports_repository_impl.dart';
 import '../cubit/reports_cubit.dart';
 import '../cubit/reports_state.dart';
-
-class ReportsPage extends StatelessWidget {
-  const ReportsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => ReportsCubit(
-        classes: ClassesRepositoryImpl(FirestoreClassesRemoteDataSource()),
-        users: UsersAdminRepositoryImpl(FirestoreUsersRemoteDataSource()),
-        reports: ReportsRepositoryImpl(FirestoreReportsRemoteDataSource()),
-      ),
-      child: const _ReportsView(),
-    );
-  }
-}
 
 Future<void> _pickRange(BuildContext context, ReportsState state) async {
   final picked = await showDateRangePicker(
@@ -40,8 +21,9 @@ Future<void> _pickRange(BuildContext context, ReportsState state) async {
   }
 }
 
-class _ReportsView extends StatelessWidget {
-  const _ReportsView();
+/// تاب التقارير عند المدير (من غير Scaffold، لإنه جوه الشريط السفلي)
+class ReportsTab extends StatelessWidget {
+  const ReportsTab({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -54,84 +36,245 @@ class _ReportsView extends StatelessWidget {
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
       },
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Reports')),
-        body: BlocBuilder<ReportsCubit, ReportsState>(
-          builder: (context, state) {
-            switch (state.status) {
-              case ReportsStatus.loading:
-                return const Center(child: CircularProgressIndicator());
-              case ReportsStatus.failure:
-                return const Center(child: Text('Could not load reports.'));
-              case ReportsStatus.ready:
-                return Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: DropdownButton<String>(
-                        isExpanded: true,
-                        value: state.selectedClassId,
-                        hint: const Text('Choose a class'),
-                        items: [
-                          for (final c in state.classes)
-                            DropdownMenuItem(value: c.id, child: Text(c.name)),
-                        ],
-                        onChanged: (id) {
-                          if (id != null) {
-                            context.read<ReportsCubit>().selectClass(id);
-                          }
-                        },
-                      ),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.date_range),
-                      title: Text('${dateKey(state.from)}  →  ${dateKey(state.to)}'),
-                      trailing: TextButton(
-                        onPressed: () => _pickRange(context, state),
-                        child: const Text('Change'),
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    Expanded(child: _results(context, state)),
-                  ],
-                );
-            }
-          },
+      child: BlocBuilder<ReportsCubit, ReportsState>(
+        builder: (context, state) => AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: KeyedSubtree(
+            key: ValueKey(state.status),
+            child: _content(context, state),
+          ),
         ),
       ),
     );
   }
 
+  Widget _content(BuildContext context, ReportsState state) {
+    switch (state.status) {
+      case ReportsStatus.loading:
+        return const LoadingView();
+      case ReportsStatus.failure:
+        return const ErrorView(message: 'Could not load reports.');
+      case ReportsStatus.ready:
+        return Column(
+          children: [
+            AnimatedAppear(child: _FiltersCard(state: state)),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: KeyedSubtree(
+                  key: ValueKey(_resultsKey(state)),
+                  child: _results(context, state),
+                ),
+              ),
+            ),
+          ],
+        );
+    }
+  }
+
+  /// بيتغيّر لما الفصل أو الفترة تتغيّر، فالنتايج تتبدّل بحركة ناعمة
+  String _resultsKey(ReportsState state) {
+    if (state.selectedClassId == null) return 'none';
+    if (state.isLoadingReport) return 'loading';
+    return '${state.selectedClassId}|${dateKey(state.from)}|${dateKey(state.to)}';
+  }
+
   Widget _results(BuildContext context, ReportsState state) {
     if (state.selectedClassId == null) {
-      return const Center(child: Text('Choose a class to see its report.'));
+      return const EmptyView(
+        icon: Icons.bar_chart,
+        title: 'Choose a class',
+        message: 'Pick a class above to see its attendance report.',
+      );
     }
-    if (state.isLoadingReport) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    if (state.isLoadingReport) return const LoadingView();
     if (state.sessions == 0) {
-      return const Center(child: Text('No attendance recorded in this period.'));
+      return const EmptyView(
+        icon: Icons.event_busy,
+        title: 'No attendance recorded',
+        message: 'Nothing was recorded in this period. Try a wider date range.',
+      );
     }
     return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        AttendanceSummaryCard(
-          stats: state.totals,
-          subtitle: '${state.sessions} sessions',
+        AnimatedAppear(
+          child: AttendanceSummaryCard(
+            stats: state.totals,
+            subtitle: '${state.sessions} sessions',
+          ),
         ),
-        for (final row in state.rows)
-          ListTile(
-            title: Text(row.name),
-            subtitle: Text(
-              'Present ${row.stats.presentCount} • '
-              'Late ${row.stats.lateCount} • '
-              'Absent ${row.stats.absentCount}',
-            ),
-            trailing: Text(
-              row.stats.total == 0 ? '—' : '${row.stats.absencePercent}%',
-              style: Theme.of(context).textTheme.titleMedium,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Text(
+            'Students (${state.rows.length})',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        for (final (index, row) in state.rows.indexed)
+          AnimatedAppear(
+            index: index + 1,
+            child: _StudentRow(
+              name: row.name,
+              present: row.stats.presentCount,
+              late: row.stats.lateCount,
+              absent: row.stats.absentCount,
+              total: row.stats.total,
+              absencePercent: row.stats.absencePercent,
             ),
           ),
       ],
+    );
+  }
+}
+
+/// كارت الفلاتر: الفصل والفترة
+class _FiltersCard extends StatelessWidget {
+  const _FiltersCard({required this.state});
+
+  final ReportsState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Class', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 4),
+            DropdownButton<String>(
+              isExpanded: true,
+              value: state.selectedClassId,
+              hint: const Text('Choose a class'),
+              underline: const SizedBox.shrink(),
+              items: [
+                for (final c in state.classes)
+                  DropdownMenuItem(value: c.id, child: Text(c.name)),
+              ],
+              onChanged: (id) {
+                if (id != null) context.read<ReportsCubit>().selectClass(id);
+              },
+            ),
+            const Divider(height: 24),
+            Row(
+              children: [
+                Icon(Icons.date_range, color: scheme.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '${dateKey(state.from)}  →  ${dateKey(state.to)}',
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => _pickRange(context, state),
+                  child: const Text('Change'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// كارت مخدوم في التقرير: الاسم والعدّادات ونسبة الغياب بشريط بيتحرك
+class _StudentRow extends StatelessWidget {
+  const _StudentRow({
+    required this.name,
+    required this.present,
+    required this.late,
+    required this.absent,
+    required this.total,
+    required this.absencePercent,
+  });
+
+  final String name;
+  final num present;
+  final num late;
+  final num absent;
+  final num total;
+  final num absencePercent;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final hasData = total != 0;
+    final fraction = hasData
+        ? (absencePercent / 100).clamp(0.0, 1.0).toDouble()
+        : 0.0;
+    // اللون بيتدرّج من الأزرق (غياب قليل) للأحمر (غياب كتير)
+    final color = Color.lerp(scheme.primary, scheme.error, fraction)!;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 700);
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                UserAvatar(name: name, radius: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: text.titleSmall),
+                      Text(
+                        'Present $present • Late $late • Absent $absent',
+                        style: text.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  hasData ? '$absencePercent%' : '—',
+                  style: text.titleMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            if (hasData) ...[
+              const SizedBox(height: 12),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: fraction),
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                builder: (context, value, _) => ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: value,
+                    minHeight: 8,
+                    color: color,
+                    backgroundColor: scheme.surfaceContainerHighest,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Absence rate',
+                style: text.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

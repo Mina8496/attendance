@@ -1,53 +1,49 @@
+import 'package:attendance/core/widgets/animated_appear.dart';
+import 'package:attendance/core/widgets/state_views.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../auth/domain/entities/user_role.dart';
-import '../../data/datasources/classes_remote_data_source.dart';
-import '../../data/repositories/classes_repository_impl.dart';
 import '../../domain/entities/school_class.dart';
 import '../cubit/classes_cubit.dart';
 import '../cubit/classes_state.dart';
 import 'class_details_page.dart';
 
-class ClassesPage extends StatelessWidget {
-  const ClassesPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => ClassesCubit(
-        ClassesRepositoryImpl(FirestoreClassesRemoteDataSource()),
-      ),
-      child: const _ClassesView(),
-    );
+/// بيفتح نافذة اسم الفصل الجديد ويضيفه.
+/// لازم الـ context يكون تحت ClassesCubit (الشاشة الرئيسية للمدير بتوفره).
+Future<void> showAddClassDialog(BuildContext context) async {
+  final name = await showDialog<String>(
+    context: context,
+    builder: (_) => const _AddClassDialog(),
+  );
+  if (name != null && context.mounted) {
+    context.read<ClassesCubit>().createClass(name);
   }
 }
 
-class _ClassesView extends StatelessWidget {
-  const _ClassesView();
-
-  Future<void> _add(BuildContext context) async {
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => const _AddClassDialog(),
-    );
-    if (name != null && context.mounted) {
-      context.read<ClassesCubit>().createClass(name);
-    }
-  }
+/// تاب الفصول عند المدير (من غير Scaffold، لإنه جوه الشريط السفلي)
+class ClassesTab extends StatelessWidget {
+  const ClassesTab({super.key});
 
   Future<void> _delete(BuildContext context, SchoolClass c) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete class'),
-        content: Text('Delete "${c.name}"? This cannot be undone.'),
+        content: Text(
+          'Delete "${c.name}"? Its members are not deleted, '
+          'but the class itself cannot be restored.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Cancel'),
           ),
-          TextButton(
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Delete'),
           ),
@@ -70,56 +66,129 @@ class _ClassesView extends StatelessWidget {
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
       },
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Classes')),
-        floatingActionButton: FloatingActionButton(
-          onPressed: () => _add(context),
-          tooltip: 'Add class',
-          child: const Icon(Icons.add),
-        ),
-        body: BlocBuilder<ClassesCubit, ClassesState>(
-          builder: (context, state) {
-            switch (state.status) {
-              case ClassesStatus.loading:
-                return const Center(child: CircularProgressIndicator());
-              case ClassesStatus.failure:
-                return const Center(child: Text('Could not load classes.'));
-              case ClassesStatus.loaded:
-                if (state.classes.isEmpty) {
-                  return const Center(
-                    child: Text('No classes yet. Tap + to add one.'),
-                  );
-                }
-                return ListView.separated(
-                  itemCount: state.classes.length,
-                  separatorBuilder: (context, index) =>
-                      const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final c = state.classes[index];
-                    return ListTile(
-                      title: Text(c.name),
-                      subtitle: Text(
-                        '${c.teacherIds.length} ${UserRole.teacher.label}'
-                        ' • '
-                        '${c.studentIds.length} ${UserRole.student.label}',
-                      ),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        tooltip: 'Delete',
-                        onPressed: () => _delete(context, c),
-                      ),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ClassDetailsPage(classId: c.id),
-                        ),
-                      ),
-                    );
-                  },
-                );
-            }
-          },
+      child: BlocBuilder<ClassesCubit, ClassesState>(
+        builder: (context, state) => AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: KeyedSubtree(
+            key: ValueKey(state.status),
+            child: _content(context, state),
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _content(BuildContext context, ClassesState state) {
+    switch (state.status) {
+      case ClassesStatus.loading:
+        return const LoadingView();
+      case ClassesStatus.failure:
+        return const ErrorView(message: 'Could not load classes.');
+      case ClassesStatus.loaded:
+        if (state.classes.isEmpty) {
+          return const EmptyView(
+            icon: Icons.class_outlined,
+            title: 'No classes yet',
+            message: 'Tap "Add class" to create the first one.',
+          );
+        }
+        return ListView.builder(
+          // مسافة تحت عشان زرار Add class ما يغطيش آخر فصل
+          padding: const EdgeInsets.only(top: 8, bottom: 96),
+          itemCount: state.classes.length,
+          itemBuilder: (context, index) {
+            final c = state.classes[index];
+            return AnimatedAppear(
+              index: index,
+              child: _ClassCard(
+                schoolClass: c,
+                onOpen: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ClassDetailsPage(classId: c.id),
+                  ),
+                ),
+                onDelete: () => _delete(context, c),
+              ),
+            );
+          },
+        );
+    }
+  }
+}
+
+class _ClassCard extends StatelessWidget {
+  const _ClassCard({
+    required this.schoolClass,
+    required this.onOpen,
+    required this.onDelete,
+  });
+
+  final SchoolClass schoolClass;
+  final VoidCallback onOpen;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        leading: CircleAvatar(
+          backgroundColor: scheme.primaryContainer,
+          foregroundColor: scheme.onPrimaryContainer,
+          child: const Icon(Icons.class_),
+        ),
+        title: Text(
+          schoolClass.name,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            children: [
+              _CountPill(
+                icon: Icons.school_outlined,
+                text:
+                    '${schoolClass.teacherIds.length} ${UserRole.teacher.label}',
+              ),
+              _CountPill(
+                icon: Icons.groups_outlined,
+                text:
+                    '${schoolClass.studentIds.length} ${UserRole.student.label}',
+              ),
+            ],
+          ),
+        ),
+        trailing: IconButton(
+          icon: Icon(Icons.delete_outline, color: scheme.error),
+          tooltip: 'Delete class',
+          onPressed: onDelete,
+        ),
+        onTap: onOpen,
+      ),
+    );
+  }
+}
+
+class _CountPill extends StatelessWidget {
+  const _CountPill({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 4),
+        Text(text, style: TextStyle(color: color)),
+      ],
     );
   }
 }

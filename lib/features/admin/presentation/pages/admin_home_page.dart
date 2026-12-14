@@ -11,26 +11,157 @@ import 'package:attendance/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../classes/data/datasources/classes_remote_data_source.dart';
+import '../../../classes/data/repositories/classes_repository_impl.dart';
+import '../../../classes/presentation/cubit/classes_cubit.dart';
 import '../../../classes/presentation/pages/classes_page.dart';
 import '../../../membership/presentation/widgets/student_form_dialog.dart';
+import '../../../reports/data/datasources/reports_remote_data_source.dart';
+import '../../../reports/data/repositories/reports_repository_impl.dart';
+import '../../../reports/presentation/cubit/reports_cubit.dart';
 import '../../../reports/presentation/pages/reports_page.dart';
 
+/// شاشة المدير: شريط تنقل سفلي (Users / Classes / Reports).
+/// الـ Cubits هنا بتتعمل أول ما كل تاب يتفتح، وبتفضل عايشة طول ما المدير جوه.
 class AdminHomePage extends StatelessWidget {
   const AdminHomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => UsersCubit(
-        UsersAdminRepositoryImpl(FirestoreUsersRemoteDataSource()),
-      ),
-      child: const _AdminView(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => UsersCubit(
+            UsersAdminRepositoryImpl(FirestoreUsersRemoteDataSource()),
+          ),
+        ),
+        BlocProvider(
+          create: (_) => ClassesCubit(
+            ClassesRepositoryImpl(FirestoreClassesRemoteDataSource()),
+          ),
+        ),
+        BlocProvider(
+          create: (_) => ReportsCubit(
+            classes: ClassesRepositoryImpl(FirestoreClassesRemoteDataSource()),
+            users: UsersAdminRepositoryImpl(FirestoreUsersRemoteDataSource()),
+            reports: ReportsRepositoryImpl(FirestoreReportsRemoteDataSource()),
+          ),
+        ),
+      ],
+      child: const _AdminShell(),
     );
   }
 }
 
-class _AdminView extends StatelessWidget {
-  const _AdminView();
+class _AdminShell extends StatefulWidget {
+  const _AdminShell();
+
+  @override
+  State<_AdminShell> createState() => _AdminShellState();
+}
+
+class _AdminShellState extends State<_AdminShell> {
+  static const _titles = ['Users', 'Classes', 'Reports'];
+
+  int _index = 0;
+
+  // التابات اللي اتفتحت: بنبنيها أول مرة بس وبعدها بتفضل محفوظة
+  final _visited = <int>{0};
+
+  void _select(int index) {
+    setState(() {
+      _index = index;
+      _visited.add(index);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = <Widget>[
+      const _UsersTab(),
+      const ClassesTab(),
+      const ReportsTab(),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: Text(_titles[_index], key: ValueKey(_index)),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () => context.read<AuthCubit>().signOut(),
+            icon: const Icon(Icons.logout),
+            tooltip: 'Sign out',
+          ),
+        ],
+      ),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          for (var i = 0; i < pages.length; i++)
+            _visited.contains(i)
+                ? _TabFade(selected: i == _index, child: pages[i])
+                : const SizedBox.shrink(),
+        ],
+      ),
+      floatingActionButton: _index == 1
+          ? FloatingActionButton.extended(
+              onPressed: () => showAddClassDialog(context),
+              icon: const Icon(Icons.add),
+              label: const Text('Add class'),
+            )
+          : null,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: _select,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.people_outline),
+            selectedIcon: Icon(Icons.people),
+            label: 'Users',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.class_outlined),
+            selectedIcon: Icon(Icons.class_),
+            label: 'Classes',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.bar_chart_outlined),
+            selectedIcon: Icon(Icons.bar_chart),
+            label: 'Reports',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// بيخلي التاب يظهر بالتدريج لما نختاره
+class _TabFade extends StatelessWidget {
+  const _TabFade({required this.selected, required this.child});
+
+  final bool selected;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedOpacity(
+      opacity: selected ? 1 : 0,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+      child: child,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// تاب Users
+// ---------------------------------------------------------------------------
+
+class _UsersTab extends StatelessWidget {
+  const _UsersTab();
 
   @override
   Widget build(BuildContext context) {
@@ -43,38 +174,12 @@ class _AdminView extends StatelessWidget {
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Users'),
-          actions: [
-            IconButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const ReportsPage()),
-              ),
-              icon: const Icon(Icons.bar_chart),
-              tooltip: 'Reports',
-            ),
-            IconButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const ClassesPage()),
-              ),
-              icon: const Icon(Icons.class_),
-              tooltip: 'Classes',
-            ),
-            IconButton(
-              onPressed: () => context.read<AuthCubit>().signOut(),
-              icon: const Icon(Icons.logout),
-              tooltip: 'Sign out',
-            ),
-          ],
-        ),
-        body: BlocBuilder<UsersCubit, UsersState>(
-          builder: (context, state) => AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            child: KeyedSubtree(
-              key: ValueKey(state.status),
-              child: _content(state),
-            ),
+      child: BlocBuilder<UsersCubit, UsersState>(
+        builder: (context, state) => AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: KeyedSubtree(
+            key: ValueKey(state.status),
+            child: _content(state),
           ),
         ),
       ),
@@ -143,9 +248,11 @@ class _UsersListState extends State<_UsersList> {
   bool _matchesQuery(AppUser user) {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    return [user.displayName, user.email, user.phone].any(
-      (v) => v != null && v.toLowerCase().contains(q),
-    );
+    return [
+      user.displayName,
+      user.email,
+      user.phone,
+    ].any((v) => v != null && v.toLowerCase().contains(q));
   }
 
   @override
@@ -300,7 +407,11 @@ class _UserTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text(user.contact, maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text(
+          user.contact,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
