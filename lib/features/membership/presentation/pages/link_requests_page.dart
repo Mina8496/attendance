@@ -1,3 +1,6 @@
+import 'package:attendance/core/widgets/animated_appear.dart';
+import 'package:attendance/core/widgets/state_views.dart';
+import 'package:attendance/core/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -78,75 +81,156 @@ class _View extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(title: Text('Link requests: $className')),
         body: BlocBuilder<LinkRequestsCubit, LinkRequestsState>(
-          builder: (context, state) {
-            switch (state.loadStatus) {
-              case LoadStatus.loading:
-                return const Center(child: CircularProgressIndicator());
-              case LoadStatus.failure:
-                return const Center(
-                  child: Text('Could not load link requests.'),
-                );
-              case LoadStatus.ready:
-                if (state.requests.isEmpty) {
-                  return const Center(child: Text('No link requests.'));
-                }
-                final cubit = context.read<LinkRequestsCubit>();
-                return Column(
-                  children: [
-                    if (state.busy) const LinearProgressIndicator(),
-                    Expanded(
-                      child: ListView.separated(
-                        itemCount: state.requests.length,
-                        separatorBuilder: (context, index) =>
-                            const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final request = state.requests[index];
-                          return ListTile(
-                            title: Text(
-                              '${request.recordName} → ${request.accountName}',
-                            ),
-                            subtitle: const Text(
-                              'Merge the student without an account into this account',
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.check,
-                                    color: Colors.green,
-                                  ),
-                                  tooltip: 'Approve',
-                                  onPressed: state.busy
-                                      ? null
-                                      : () => _confirmApprove(
-                                          context,
-                                          cubit,
-                                          request,
-                                        ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.close,
-                                    color: Colors.red,
-                                  ),
-                                  tooltip: 'Reject',
-                                  onPressed: state.busy
-                                      ? null
-                                      : () => cubit.reject(request),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                );
-            }
-          },
+          builder: (context, state) => AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: KeyedSubtree(
+              key: ValueKey(state.loadStatus),
+              child: _content(context, state),
+            ),
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _content(BuildContext context, LinkRequestsState state) {
+    switch (state.loadStatus) {
+      case LoadStatus.loading:
+        return const LoadingView();
+      case LoadStatus.failure:
+        return const ErrorView(message: 'Could not load link requests.');
+      case LoadStatus.ready:
+        if (state.requests.isEmpty) {
+          return const EmptyView(
+            icon: Icons.link,
+            title: 'No link requests',
+            message:
+                'When a teacher asks to link a student to an account, it will appear here.',
+          );
+        }
+        final cubit = context.read<LinkRequestsCubit>();
+        return Column(
+          children: [
+            if (state.busy) const LinearProgressIndicator(),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.only(top: 8, bottom: 24),
+                itemCount: state.requests.length,
+                itemBuilder: (context, index) {
+                  final request = state.requests[index];
+                  return AnimatedAppear(
+                    index: index,
+                    child: _LinkCard(
+                      request: request,
+                      busy: state.busy,
+                      onApprove: () => _confirmApprove(context, cubit, request),
+                      onReject: () => cubit.reject(request),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+    }
+  }
+}
+
+class _LinkCard extends StatelessWidget {
+  const _LinkCard({
+    required this.request,
+    required this.busy,
+    required this.onApprove,
+    required this.onReject,
+  });
+
+  final LinkRequest request;
+  final bool busy;
+  final VoidCallback onApprove;
+  final VoidCallback onReject;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _Person(
+                    name: request.recordName,
+                    caption: 'Without account',
+                  ),
+                ),
+                Icon(Icons.arrow_forward, color: scheme.primary),
+                Expanded(
+                  child: _Person(name: request.accountName, caption: 'Account'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Approving merges the classes and attendance history into the account.',
+              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: busy ? null : onApprove,
+                  icon: const Icon(Icons.merge_type),
+                  label: const Text('Approve (merge)'),
+                ),
+                TextButton.icon(
+                  onPressed: busy ? null : onReject,
+                  style: TextButton.styleFrom(foregroundColor: scheme.error),
+                  icon: const Icon(Icons.close),
+                  label: const Text('Reject'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Person extends StatelessWidget {
+  const _Person({required this.name, required this.caption});
+
+  final String name;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        UserAvatar(name: name),
+        const SizedBox(height: 6),
+        Text(
+          name,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        Text(
+          caption,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+      ],
     );
   }
 }

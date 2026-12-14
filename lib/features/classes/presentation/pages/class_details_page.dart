@@ -1,14 +1,20 @@
+import 'package:attendance/core/widgets/animated_appear.dart';
+import 'package:attendance/core/widgets/state_views.dart';
+import 'package:attendance/core/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../admin/data/repositories/users_admin_repository_impl.dart';
+import '../../../attendance/presentation/pages/attendance_page.dart';
 import '../../../auth/data/datasources/users_remote_data_source.dart';
-import '../../../membership/presentation/pages/join_requests_page.dart';
-import '../../../membership/presentation/widgets/link_student_dialog.dart';
-import '../../../membership/presentation/widgets/student_form_dialog.dart';
-import '../../../membership/presentation/pages/link_requests_page.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/domain/entities/user_role.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../membership/presentation/pages/join_requests_page.dart';
+import '../../../membership/presentation/pages/link_requests_page.dart';
+import '../../../membership/presentation/widgets/confirm_remove_dialog.dart';
+import '../../../membership/presentation/widgets/link_student_dialog.dart';
+import '../../../membership/presentation/widgets/student_form_dialog.dart';
 import '../../data/datasources/classes_remote_data_source.dart';
 import '../../data/repositories/classes_repository_impl.dart';
 import '../cubit/class_details_cubit.dart';
@@ -51,48 +57,14 @@ class _ClassDetailsView extends StatelessWidget {
       child: BlocBuilder<ClassDetailsCubit, ClassDetailsState>(
         builder: (context, state) {
           return Scaffold(
-            appBar: AppBar(
-              title: Text(state.schoolClass?.name ?? 'Class'),
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.link),
-                  tooltip: 'Link requests',
-                  onPressed: state.schoolClass == null
-                      ? null
-                      : () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => LinkRequestsPage(
-                              classId: state.schoolClass!.id,
-                              className: state.schoolClass!.name,
-                            ),
-                          ),
-                        ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.person_add),
-                  tooltip: 'Add student without account',
-                  onPressed: state.schoolClass == null
-                      ? null
-                      : () => showStudentFormDialog(context, classId: classId),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.how_to_reg),
-                  tooltip: 'Join requests',
-                  onPressed: state.schoolClass == null
-                      ? null
-                      : () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => JoinRequestsPage(
-                              classId: state.schoolClass!.id,
-                              className: state.schoolClass!.name,
-                              canAssignTeacher: true,
-                            ),
-                          ),
-                        ),
-                ),
-              ],
+            appBar: AppBar(title: Text(state.schoolClass?.name ?? 'Class')),
+            body: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: KeyedSubtree(
+                key: ValueKey(state.status),
+                child: _body(context, state),
+              ),
             ),
-            body: _body(context, state),
           );
         },
       ),
@@ -102,19 +74,22 @@ class _ClassDetailsView extends StatelessWidget {
   Widget _body(BuildContext context, ClassDetailsState state) {
     switch (state.status) {
       case ClassDetailsStatus.loading:
-        return const Center(child: CircularProgressIndicator());
+        return const LoadingView();
       case ClassDetailsStatus.failure:
-        return const Center(child: Text('Could not load the class.'));
+        return const ErrorView(message: 'Could not load the class.');
       case ClassDetailsStatus.notFound:
-        return const Center(child: Text('This class no longer exists.'));
+        return const EmptyView(
+          icon: Icons.search_off,
+          title: 'This class no longer exists',
+        );
       case ClassDetailsStatus.loaded:
         return _ClassBody(classId: classId, state: state);
     }
   }
 }
 
-/// محتوى الفصل: أعضاء الفصل بس، ومفتاح لعرض كل المستخدمين (للإضافة).
-/// المفتاح حالة شاشة بسيطة فمحطوط في State عادي.
+/// محتوى الفصل: كارت فيه الأزرار، وبعده أعضاء الفصل أو إضافة ناس.
+/// وضع العرض (Members / Add people) حالة شاشة بسيطة فمحطوطة في State عادي.
 class _ClassBody extends StatefulWidget {
   const _ClassBody({required this.classId, required this.state});
 
@@ -126,7 +101,11 @@ class _ClassBody extends StatefulWidget {
 }
 
 class _ClassBodyState extends State<_ClassBody> {
-  bool _showAll = false;
+  bool _addMode = false;
+
+  void _push(Widget page) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -134,47 +113,179 @@ class _ClassBodyState extends State<_ClassBody> {
     final schoolClass = state.schoolClass!;
     final cubit = context.read<ClassDetailsCubit>();
 
+    final teacherCount = state.teachers
+        .where((u) => schoolClass.teacherIds.contains(u.uid))
+        .length;
+    final studentCount = state.students
+        .where((u) => schoolClass.studentIds.contains(u.uid))
+        .length;
+
     return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        SwitchListTile(
-          title: const Text('Add or remove people'),
-          subtitle: const Text('Turn on to see all users'),
-          value: _showAll,
-          onChanged: (value) => setState(() => _showAll = value),
-        ),
-        const Divider(height: 1),
-        _MembersSection(
-          title: UserRole.teacher.label,
-          users: state.teachers,
-          selectedIds: schoolClass.teacherIds,
-          showAll: _showAll,
-          onChanged: cubit.setTeacher,
-        ),
-        const Divider(),
-        _MembersSection(
-          title: UserRole.student.label,
-          users: state.students,
-          selectedIds: schoolClass.studentIds,
-          showAll: _showAll,
-          onChanged: cubit.setStudent,
-          onEdit: (user) => showStudentFormDialog(
-            context,
-            classId: widget.classId,
-            editing: user,
+        AnimatedAppear(
+          child: _ClassHeader(
+            name: schoolClass.name,
+            summary:
+                '$teacherCount ${UserRole.teacher.label} • '
+                '$studentCount ${UserRole.student.label}',
+            onTakeAttendance: () {
+              final adminId = context.read<AuthCubit>().state.user?.uid;
+              if (adminId == null) return;
+              _push(AttendancePage(schoolClass: schoolClass, teacherId: adminId));
+            },
+            onJoinRequests: () => _push(
+              JoinRequestsPage(
+                classId: schoolClass.id,
+                className: schoolClass.name,
+                canAssignTeacher: true,
+              ),
+            ),
+            onLinkRequests: () => _push(
+              LinkRequestsPage(
+                classId: schoolClass.id,
+                className: schoolClass.name,
+              ),
+            ),
+            onAddStudent: () =>
+                showStudentFormDialog(context, classId: widget.classId),
           ),
-          onLink: (user) => showLinkStudentDialog(context, user),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(
+                value: false,
+                icon: Icon(Icons.groups),
+                label: Text('Members'),
+              ),
+              ButtonSegment(
+                value: true,
+                icon: Icon(Icons.person_add_alt),
+                label: Text('Add people'),
+              ),
+            ],
+            selected: {_addMode},
+            onSelectionChanged: (selection) =>
+                setState(() => _addMode = selection.first),
+          ),
+        ),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          child: Column(
+            key: ValueKey(_addMode),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _MembersSection(
+                title: UserRole.teacher.label,
+                users: state.teachers,
+                selectedIds: schoolClass.teacherIds,
+                addMode: _addMode,
+                onChanged: cubit.setTeacher,
+              ),
+              _MembersSection(
+                title: UserRole.student.label,
+                users: state.students,
+                selectedIds: schoolClass.studentIds,
+                addMode: _addMode,
+                onChanged: cubit.setStudent,
+                onEdit: (user) => showStudentFormDialog(
+                  context,
+                  classId: widget.classId,
+                  editing: user,
+                ),
+                onLink: (user) => showLinkStudentDialog(context, user),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
+/// كارت أعلى الصفحة: اسم الفصل، العدد، والأزرار الرئيسية بأسمائها
+class _ClassHeader extends StatelessWidget {
+  const _ClassHeader({
+    required this.name,
+    required this.summary,
+    required this.onTakeAttendance,
+    required this.onJoinRequests,
+    required this.onLinkRequests,
+    required this.onAddStudent,
+  });
+
+  final String name;
+  final String summary;
+  final VoidCallback onTakeAttendance;
+  final VoidCallback onJoinRequests;
+  final VoidCallback onLinkRequests;
+  final VoidCallback onAddStudent;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(name, style: text.headlineSmall),
+            const SizedBox(height: 4),
+            Text(
+              summary,
+              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: onTakeAttendance,
+                icon: const Icon(Icons.fact_check),
+                label: const Text('Take attendance'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: onJoinRequests,
+                  icon: const Icon(Icons.how_to_reg),
+                  label: const Text('Join requests'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onLinkRequests,
+                  icon: const Icon(Icons.link),
+                  label: const Text('Link requests'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onAddStudent,
+                  icon: const Icon(Icons.person_add),
+                  label: const Text('Add student (no account)'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _MemberAction { edit, link, remove }
+
 class _MembersSection extends StatelessWidget {
   const _MembersSection({
     required this.title,
     required this.users,
     required this.selectedIds,
-    required this.showAll,
+    required this.addMode,
     required this.onChanged,
     this.onEdit,
     this.onLink,
@@ -184,63 +295,124 @@ class _MembersSection extends StatelessWidget {
   final List<AppUser> users;
   final List<String> selectedIds;
 
-  /// false = أعضاء الفصل بس، true = كل المستخدمين بالدور ده (للإضافة)
-  final bool showAll;
+  /// false = أعضاء الفصل (بقايمة ⋮)، true = اللي مش في الفصل (بزرار Add)
+  final bool addMode;
   final void Function(String uid, bool assigned) onChanged;
 
-  /// تعديل وربط: بيظهروا للمخدوم من غير حساب بس
+  /// تعديل وربط: للمخدومين بس (والربط للمخدوم من غير حساب بس)
   final void Function(AppUser user)? onEdit;
   final void Function(AppUser user)? onLink;
 
+  Future<void> _onAction(
+    BuildContext context,
+    _MemberAction action,
+    AppUser user,
+  ) async {
+    switch (action) {
+      case _MemberAction.edit:
+        onEdit?.call(user);
+      case _MemberAction.link:
+        onLink?.call(user);
+      case _MemberAction.remove:
+        {
+          final ok = await confirmRemoveFromClass(
+            context,
+            name: user.displayName ?? 'This user',
+            hasAccount: user.hasAccount,
+          );
+          if (ok) onChanged(user.uid, false);
+        }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final members = users.where((u) => selectedIds.contains(u.uid)).toList();
-    final visible = showAll ? users : members;
+    final others = users.where((u) => !selectedIds.contains(u.uid)).toList();
+    final visible = addMode ? others : members;
+
+    final String emptyMessage;
+    if (!addMode) {
+      emptyMessage = 'No one in this class yet.';
+    } else if (users.isEmpty) {
+      emptyMessage =
+          'No users with this role yet. Assign roles from the Users screen.';
+    } else {
+      emptyMessage = 'Everyone with this role is already in this class.';
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Text(
-            '$title (${members.length})',
-            style: Theme.of(context).textTheme.titleMedium,
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+          child: Row(
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: scheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${members.length}',
+                  style: TextStyle(
+                    color: scheme.onSecondaryContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         if (visible.isEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              showAll
-                  ? 'No users with this role yet. Assign roles from the Users screen.'
-                  : 'No one in this class yet.',
+              emptyMessage,
+              style: TextStyle(color: scheme.onSurfaceVariant),
             ),
           ),
-        for (final user in visible)
-          CheckboxListTile(
-            value: selectedIds.contains(user.uid),
-            onChanged: (value) => onChanged(user.uid, value ?? false),
-            title: Text(user.displayName ?? 'No name'),
-            subtitle: Text(user.contact),
-            secondary: onEdit == null && onLink == null
-                ? null
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (onEdit != null)
-                        IconButton(
-                          icon: const Icon(Icons.edit),
-                          tooltip: 'Edit',
-                          onPressed: () => onEdit?.call(user),
-                        ),
-                      if (onLink != null && !user.hasAccount)
-                        IconButton(
-                          icon: const Icon(Icons.link),
-                          tooltip: 'Link to account',
-                          onPressed: () => onLink?.call(user),
-                        ),
-                    ],
-                  ),
+        for (final (index, user) in visible.indexed)
+          AnimatedAppear(
+            index: index,
+            child: Card(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: ListTile(
+                leading: UserAvatar(name: user.displayName),
+                title: Text(user.displayName ?? 'No name'),
+                subtitle: Text(user.contact),
+                trailing: addMode
+                    ? FilledButton.tonal(
+                        onPressed: () => onChanged(user.uid, true),
+                        child: const Text('Add'),
+                      )
+                    : PopupMenuButton<_MemberAction>(
+                        tooltip: 'Options',
+                        onSelected: (action) =>
+                            _onAction(context, action, user),
+                        itemBuilder: (context) => [
+                          if (onEdit != null)
+                            const PopupMenuItem(
+                              value: _MemberAction.edit,
+                              child: Text('Edit details'),
+                            ),
+                          if (onLink != null && !user.hasAccount)
+                            const PopupMenuItem(
+                              value: _MemberAction.link,
+                              child: Text('Link to account'),
+                            ),
+                          const PopupMenuItem(
+                            value: _MemberAction.remove,
+                            child: Text('Remove from class'),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
           ),
       ],
     );

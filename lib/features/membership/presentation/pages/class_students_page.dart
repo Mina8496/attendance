@@ -8,8 +8,11 @@ import '../cubit/class_students_state.dart';
 import '../cubit/link_requests_cubit.dart';
 import '../cubit/link_requests_state.dart';
 import '../cubit/load_status.dart';
+import '../widgets/confirm_remove_dialog.dart';
 import '../widgets/request_link_dialog.dart';
 import '../widgets/student_form_dialog.dart';
+
+enum _StudentAction { edit, link, cancelLink, remove }
 
 /// الخادم يشوف أعضاء فصله، يضيف مخدوم من غير حساب، يعدّل بياناتهم،
 /// ويطلب ربط المخدوم من غير حساب بحسابه الحقيقي (والمدير يوافق).
@@ -109,7 +112,8 @@ class _View extends StatelessWidget {
                 final accounts = state.students
                     .where(
                       (s) =>
-                          s.hasAccount && schoolClass.studentIds.contains(s.uid),
+                          s.hasAccount &&
+                          schoolClass.studentIds.contains(s.uid),
                     )
                     .toList();
 
@@ -139,16 +143,7 @@ class _View extends StatelessWidget {
                                     final linkRequest = student.hasAccount
                                         ? null
                                         : linkState.requestFor(student.uid);
-                                    return CheckboxListTile(
-                                      value: schoolClass.studentIds.contains(
-                                        student.uid,
-                                      ),
-                                      onChanged: (value) => context
-                                          .read<ClassStudentsCubit>()
-                                          .setStudent(
-                                            student.uid,
-                                            value ?? false,
-                                          ),
+                                    return ListTile(
                                       title: Text(
                                         student.displayName ?? 'No name',
                                       ),
@@ -158,49 +153,77 @@ class _View extends StatelessWidget {
                                             : '${student.contact}\n'
                                                   'Link requested: ${linkRequest.accountName}',
                                       ),
-                                      secondary: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          IconButton(
-                                            icon: const Icon(Icons.edit),
-                                            tooltip: 'Edit',
-                                            onPressed: () =>
-                                                showStudentFormDialog(
-                                                  context,
-                                                  editing: student,
-                                                ),
+                                      trailing: PopupMenuButton<_StudentAction>(
+                                        tooltip: 'Options',
+                                        onSelected: (action) async {
+                                          switch (action) {
+                                            case _StudentAction.edit:
+                                              showStudentFormDialog(
+                                                context,
+                                                editing: student,
+                                              );
+                                            case _StudentAction.link:
+                                              showRequestLinkDialog(
+                                                context,
+                                                cubit: context
+                                                    .read<LinkRequestsCubit>(),
+                                                record: student,
+                                                candidates: accounts,
+                                              );
+                                            case _StudentAction.cancelLink:
+                                              if (linkRequest != null) {
+                                                context
+                                                    .read<LinkRequestsCubit>()
+                                                    .reject(linkRequest);
+                                              }
+                                            case _StudentAction.remove:
+                                              {
+                                                final ok =
+                                                    await confirmRemoveFromClass(
+                                                      context,
+                                                      name:
+                                                          student.displayName ??
+                                                          'This student',
+                                                      hasAccount:
+                                                          student.hasAccount,
+                                                    );
+                                                if (ok && context.mounted) {
+                                                  context
+                                                      .read<
+                                                        ClassStudentsCubit
+                                                      >()
+                                                      .setStudent(
+                                                        student.uid,
+                                                        false,
+                                                      );
+                                                }
+                                              }
+                                          }
+                                        },
+                                        itemBuilder: (context) => [
+                                          const PopupMenuItem(
+                                            value: _StudentAction.edit,
+                                            child: Text('Edit details'),
                                           ),
                                           if (!student.hasAccount)
                                             linkRequest == null
-                                                ? IconButton(
-                                                    icon: const Icon(
-                                                      Icons.link,
+                                                ? const PopupMenuItem(
+                                                    value: _StudentAction.link,
+                                                    child: Text(
+                                                      'Request link to an account',
                                                     ),
-                                                    tooltip:
-                                                        'Request link to an account',
-                                                    onPressed: () =>
-                                                        showRequestLinkDialog(
-                                                          context,
-                                                          cubit: context
-                                                              .read<
-                                                                LinkRequestsCubit
-                                                              >(),
-                                                          record: student,
-                                                          candidates: accounts,
-                                                        ),
                                                   )
-                                                : IconButton(
-                                                    icon: const Icon(
-                                                      Icons.link_off,
+                                                : const PopupMenuItem(
+                                                    value: _StudentAction
+                                                        .cancelLink,
+                                                    child: Text(
+                                                      'Cancel link request',
                                                     ),
-                                                    tooltip:
-                                                        'Cancel link request',
-                                                    onPressed: () => context
-                                                        .read<
-                                                          LinkRequestsCubit
-                                                        >()
-                                                        .reject(linkRequest),
                                                   ),
+                                          const PopupMenuItem(
+                                            value: _StudentAction.remove,
+                                            child: Text('Remove from class'),
+                                          ),
                                         ],
                                       ),
                                     );

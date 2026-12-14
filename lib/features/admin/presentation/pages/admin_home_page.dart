@@ -1,15 +1,19 @@
+import 'package:attendance/core/widgets/animated_appear.dart';
+import 'package:attendance/core/widgets/state_views.dart';
+import 'package:attendance/core/widgets/user_avatar.dart';
 import 'package:attendance/features/admin/data/repositories/users_admin_repository_impl.dart';
 import 'package:attendance/features/admin/presentation/cubit/users_cubit.dart';
 import 'package:attendance/features/admin/presentation/cubit/users_state.dart';
 import 'package:attendance/features/auth/data/datasources/users_remote_data_source.dart';
-import '../../../reports/presentation/pages/reports_page.dart';
 import 'package:attendance/features/auth/domain/entities/app_user.dart';
 import 'package:attendance/features/auth/domain/entities/user_role.dart';
 import 'package:attendance/features/auth/presentation/cubit/auth_cubit.dart';
-import '../../../classes/presentation/pages/classes_page.dart';
-import '../../../membership/presentation/widgets/student_form_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../classes/presentation/pages/classes_page.dart';
+import '../../../membership/presentation/widgets/student_form_dialog.dart';
+import '../../../reports/presentation/pages/reports_page.dart';
 
 class AdminHomePage extends StatelessWidget {
   const AdminHomePage({super.key});
@@ -65,28 +69,57 @@ class _AdminView extends StatelessWidget {
           ],
         ),
         body: BlocBuilder<UsersCubit, UsersState>(
-          builder: (context, state) {
-            switch (state.status) {
-              case UsersStatus.loading:
-                return const Center(child: CircularProgressIndicator());
-              case UsersStatus.failure:
-                return const Center(child: Text('Could not load users.'));
-              case UsersStatus.loaded:
-                if (state.users.isEmpty) {
-                  return const Center(child: Text('No users yet.'));
-                }
-                return _UsersList(users: state.users);
-            }
-          },
+          builder: (context, state) => AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: KeyedSubtree(
+              key: ValueKey(state.status),
+              child: _content(state),
+            ),
+          ),
         ),
       ),
     );
   }
+
+  Widget _content(UsersState state) {
+    switch (state.status) {
+      case UsersStatus.loading:
+        return const LoadingView();
+      case UsersStatus.failure:
+        return const ErrorView(message: 'Could not load users.');
+      case UsersStatus.loaded:
+        if (state.users.isEmpty) {
+          return const EmptyView(
+            icon: Icons.people_outline,
+            title: 'No users yet',
+            message: 'New accounts will appear here.',
+          );
+        }
+        return _UsersList(users: state.users);
+    }
+  }
 }
 
-/// القايمة + مربع البحث.
-/// كلمة البحث هنا حالة شاشة بسيطة (مش بيانات)، فمحطوطة في State عادي
-/// ومش محتاجين نغيّر الـ Cubit.
+enum _UserFilter {
+  all('All'),
+  waiting('Waiting'),
+  teachers('Teachers'),
+  students('Students');
+
+  const _UserFilter(this.label);
+
+  final String label;
+
+  bool matches(AppUser user) => switch (this) {
+    _UserFilter.all => true,
+    _UserFilter.waiting => user.role == UserRole.pending,
+    _UserFilter.teachers => user.role == UserRole.teacher,
+    _UserFilter.students => user.role == UserRole.student,
+  };
+}
+
+/// القايمة + البحث + التصفية.
+/// كلمة البحث والتصفية حالة شاشة بسيطة، فمحطوطين في State عادي.
 class _UsersList extends StatefulWidget {
   const _UsersList({required this.users});
 
@@ -97,50 +130,145 @@ class _UsersList extends StatefulWidget {
 }
 
 class _UsersListState extends State<_UsersList> {
+  final _controller = TextEditingController();
   String _query = '';
+  _UserFilter _filter = _UserFilter.all;
 
-  /// البحث بالاسم أو الإيميل أو التليفون
-  List<AppUser> get _visible {
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  bool _matchesQuery(AppUser user) {
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return widget.users;
-    return widget.users
-        .where(
-          (u) => [
-            u.displayName,
-            u.email,
-            u.phone,
-          ].any((v) => v != null && v.toLowerCase().contains(q)),
-        )
-        .toList();
+    if (q.isEmpty) return true;
+    return [user.displayName, user.email, user.phone].any(
+      (v) => v != null && v.toLowerCase().contains(q),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final visible = _visible;
+    final visible = widget.users
+        .where((u) => _filter.matches(u) && _matchesQuery(u))
+        .toList();
+
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: TextField(
+            controller: _controller,
             onChanged: (value) => setState(() => _query = value),
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
               hintText: 'Search by name, email or phone',
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: 'Clear',
+                      onPressed: () {
+                        _controller.clear();
+                        setState(() => _query = '');
+                      },
+                    ),
             ),
           ),
         ),
-        Expanded(
-          child: visible.isEmpty
-              ? const Center(child: Text('No users found.'))
-              : ListView.separated(
-                  itemCount: visible.length,
-                  separatorBuilder: (context, index) =>
-                      const Divider(height: 1),
-                  itemBuilder: (context, index) =>
-                      _UserTile(user: visible[index]),
+        SizedBox(
+          height: 48,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              for (final filter in _UserFilter.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(
+                      '${filter.label} (${widget.users.where(filter.matches).length})',
+                    ),
+                    selected: _filter == filter,
+                    onSelected: (_) => setState(() => _filter = filter),
+                  ),
                 ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: KeyedSubtree(
+              key: ValueKey(_filter),
+              child: visible.isEmpty
+                  ? const EmptyView(
+                      icon: Icons.search_off,
+                      title: 'No users found',
+                      message: 'Try a different search or filter.',
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.only(bottom: 24),
+                      itemCount: visible.length,
+                      itemBuilder: (context, index) => AnimatedAppear(
+                        index: index,
+                        child: _UserTile(user: visible[index]),
+                      ),
+                    ),
+            ),
+          ),
         ),
       ],
+    );
+  }
+}
+
+String _roleLabel(UserRole role) =>
+    role == UserRole.pending ? 'Waiting' : role.label;
+
+(Color, Color) _roleColors(ColorScheme s, UserRole role) => switch (role) {
+  UserRole.admin => (s.primary, s.onPrimary),
+  UserRole.teacher => (s.primaryContainer, s.onPrimaryContainer),
+  UserRole.student => (s.secondaryContainer, s.onSecondaryContainer),
+  UserRole.pending => (s.tertiaryContainer, s.onTertiaryContainer),
+};
+
+/// شريحة الدور الملوّنة (ومعاها سهم لو ينفع تتغيّر)
+class _RoleChip extends StatelessWidget {
+  const _RoleChip({required this.role, this.showArrow = false});
+
+  final UserRole role;
+  final bool showArrow;
+
+  @override
+  Widget build(BuildContext context) {
+    final (background, foreground) = _roleColors(
+      Theme.of(context).colorScheme,
+      role,
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _roleLabel(role),
+            style: TextStyle(
+              color: foreground,
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
+          ),
+          if (showArrow)
+            Icon(Icons.arrow_drop_down, size: 18, color: foreground),
+        ],
+      ),
     );
   }
 }
@@ -159,36 +287,47 @@ class _UserTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(
-        user.role == UserRole.pending ? Icons.hourglass_top : Icons.person,
-      ),
-      title: Text(user.displayName ?? 'No name'),
-      subtitle: Text(user.contact),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            icon: const Icon(Icons.edit),
-            tooltip: 'Edit details',
-            onPressed: () => showStudentFormDialog(context, editing: user),
-          ),
-          if (user.role == UserRole.admin)
-            const Chip(label: Text('Admin'))
-          else
-            DropdownButton<UserRole>(
-              value: user.role,
-              items: [
-                for (final r in _assignable)
-                  DropdownMenuItem(value: r, child: Text(r.label)),
-              ],
-              onChanged: (role) {
-                if (role != null && role != user.role) {
-                  context.read<UsersCubit>().changeRole(user.uid, role);
-                }
-              },
+    final scheme = Theme.of(context).colorScheme;
+    final waiting = user.role == UserRole.pending;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      color: waiting ? scheme.tertiaryContainer.withValues(alpha: 0.35) : null,
+      child: ListTile(
+        leading: UserAvatar(name: user.displayName),
+        title: Text(
+          user.displayName ?? 'No name',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text(user.contact, maxLines: 2, overflow: TextOverflow.ellipsis),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (user.role == UserRole.admin)
+              const _RoleChip(role: UserRole.admin)
+            else
+              PopupMenuButton<UserRole>(
+                tooltip: 'Change role',
+                initialValue: user.role,
+                onSelected: (role) {
+                  if (role != user.role) {
+                    context.read<UsersCubit>().changeRole(user.uid, role);
+                  }
+                },
+                itemBuilder: (context) => [
+                  for (final role in _assignable)
+                    PopupMenuItem(value: role, child: Text(_roleLabel(role))),
+                ],
+                child: _RoleChip(role: user.role, showArrow: true),
+              ),
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Edit details',
+              onPressed: () => showStudentFormDialog(context, editing: user),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

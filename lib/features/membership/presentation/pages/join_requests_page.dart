@@ -1,3 +1,6 @@
+import 'package:attendance/core/widgets/animated_appear.dart';
+import 'package:attendance/core/widgets/state_views.dart';
+import 'package:attendance/core/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -8,7 +11,7 @@ import '../cubit/join_requests_state.dart';
 import '../cubit/load_status.dart';
 
 /// الخادم أو المدير يراجع طلبات الانضمام للفصل.
-/// canAssignTeacher (للمدير بس): يظهر زرار "Approve as teacher".
+/// canAssignTeacher (للمدير بس): يظهر زرار "Make teacher".
 class JoinRequestsPage extends StatelessWidget {
   const JoinRequestsPage({
     super.key,
@@ -78,57 +81,129 @@ class _View extends StatelessWidget {
           ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
       },
       child: Scaffold(
-        appBar: AppBar(title: Text('Requests: $className')),
+        appBar: AppBar(title: Text('Join requests: $className')),
         body: BlocBuilder<JoinRequestsCubit, JoinRequestsState>(
-          builder: (context, state) {
-            switch (state.loadStatus) {
-              case LoadStatus.loading:
-                return const Center(child: CircularProgressIndicator());
-              case LoadStatus.failure:
-                return const Center(child: Text('Could not load requests.'));
-              case LoadStatus.ready:
-                if (state.requests.isEmpty) {
-                  return const Center(child: Text('No pending requests.'));
-                }
-                final cubit = context.read<JoinRequestsCubit>();
-                return ListView.separated(
-                  itemCount: state.requests.length,
-                  separatorBuilder: (context, index) =>
-                      const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final request = state.requests[index];
-                    return ListTile(
-                      title: Text(request.studentName),
-                      subtitle: Text(request.studentPhone ?? 'No phone'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.check, color: Colors.green),
-                            tooltip: canAssignTeacher
-                                ? 'Approve as student'
-                                : 'Approve',
-                            onPressed: () => cubit.approve(request),
-                          ),
-                          if (canAssignTeacher)
-                            IconButton(
-                              icon: const Icon(Icons.school),
-                              tooltip: 'Approve as teacher',
-                              onPressed: () =>
-                                  _approveAsTeacher(context, cubit, request),
-                            ),
-                          IconButton(
-                            icon: const Icon(Icons.close, color: Colors.red),
-                            tooltip: 'Reject',
-                            onPressed: () => cubit.reject(request),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                );
-            }
+          builder: (context, state) => AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: KeyedSubtree(
+              key: ValueKey(state.loadStatus),
+              child: _content(context, state),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, JoinRequestsState state) {
+    switch (state.loadStatus) {
+      case LoadStatus.loading:
+        return const LoadingView();
+      case LoadStatus.failure:
+        return const ErrorView(message: 'Could not load requests.');
+      case LoadStatus.ready:
+        if (state.requests.isEmpty) {
+          return const EmptyView(
+            icon: Icons.how_to_reg,
+            title: 'No pending requests',
+            message: 'New join requests for this class will appear here.',
+          );
+        }
+        final cubit = context.read<JoinRequestsCubit>();
+        return ListView.builder(
+          padding: const EdgeInsets.only(top: 8, bottom: 24),
+          itemCount: state.requests.length,
+          itemBuilder: (context, index) {
+            final request = state.requests[index];
+            return AnimatedAppear(
+              index: index,
+              child: _RequestCard(
+                request: request,
+                canAssignTeacher: canAssignTeacher,
+                onApprove: () => cubit.approve(request),
+                onMakeTeacher: () => _approveAsTeacher(context, cubit, request),
+                onReject: () => cubit.reject(request),
+              ),
+            );
           },
+        );
+    }
+  }
+}
+
+class _RequestCard extends StatelessWidget {
+  const _RequestCard({
+    required this.request,
+    required this.canAssignTeacher,
+    required this.onApprove,
+    required this.onMakeTeacher,
+    required this.onReject,
+  });
+
+  final JoinRequest request;
+  final bool canAssignTeacher;
+  final VoidCallback onApprove;
+  final VoidCallback onMakeTeacher;
+  final VoidCallback onReject;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                UserAvatar(name: request.studentName),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(request.studentName, style: text.titleMedium),
+                      Text(
+                        request.studentPhone ?? 'No phone',
+                        style: text.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: onApprove,
+                  icon: const Icon(Icons.check),
+                  label: Text(
+                    canAssignTeacher ? 'Approve as student' : 'Approve',
+                  ),
+                ),
+                if (canAssignTeacher)
+                  FilledButton.tonalIcon(
+                    onPressed: onMakeTeacher,
+                    icon: const Icon(Icons.school),
+                    label: const Text('Make teacher'),
+                  ),
+                TextButton.icon(
+                  onPressed: onReject,
+                  style: TextButton.styleFrom(foregroundColor: scheme.error),
+                  icon: const Icon(Icons.close),
+                  label: const Text('Reject'),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
