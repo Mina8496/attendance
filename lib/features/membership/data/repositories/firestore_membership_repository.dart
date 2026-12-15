@@ -1,3 +1,4 @@
+import 'package:attendance/core/utils/offline_writes.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../auth/domain/entities/app_user.dart';
@@ -75,13 +76,57 @@ class FirestoreMembershipRepository implements MembershipRepository {
         });
   }
 
-  @override
+    @override
   Future<void> setStudentAssigned(String classId, String uid, bool assigned) {
     return _class(classId).update({
       'studentIds': assigned
           ? FieldValue.arrayUnion([uid])
           : FieldValue.arrayRemove([uid]),
+    }).queueOffline();
+  }
+
+  @override
+  Future<void> approveRequest(JoinRequest request) {
+    final batch = _db.batch();
+    // الحساب pending بيبقى مخدوم (ولو مخدوم أصلًا مفيش تغيير).
+    // approvedClassId بيثبّت للقواعد إن الخادم ده مسؤول عن الفصل اللي اتقدّم له.
+    batch.update(_db.collection('users').doc(request.studentId), {
+      'role': UserRole.student.name,
+      'approvedClassId': request.classId,
     });
+    batch.update(_class(request.classId), {
+      'studentIds': FieldValue.arrayUnion([request.studentId]),
+    });
+    batch.delete(_requestAtClass(request.classId, request.studentId));
+    batch.delete(_requestAtStudent(request.classId, request.studentId));
+    return batch.commit().queueOffline();
+  }
+
+  @override
+  Future<void> removeRequest(String classId, String studentId) {
+    final batch = _db.batch();
+    batch.delete(_requestAtClass(classId, studentId));
+    batch.delete(_requestAtStudent(classId, studentId));
+    return batch.commit().queueOffline();
+  }
+
+  @override
+  Future<void> requestToJoin({
+    required SchoolClass schoolClass,
+    required AppUser student,
+  }) {
+    final data = {
+      'classId': schoolClass.id,
+      'className': schoolClass.name,
+      'studentId': student.uid,
+      'studentName': student.displayName ?? student.email ?? 'No name',
+      'studentPhone': student.phone,
+      'createdAt': FieldValue.serverTimestamp(),
+    };
+    final batch = _db.batch();
+    batch.set(_requestAtClass(schoolClass.id, student.uid), data);
+    batch.set(_requestAtStudent(schoolClass.id, student.uid), data);
+    return batch.commit().queueOffline();
   }
 
   @override
@@ -104,22 +149,6 @@ class FirestoreMembershipRepository implements MembershipRepository {
     });
   }
 
-    @override
-  Future<void> approveRequest(JoinRequest request) {
-    final batch = _db.batch();
-    // الحساب pending بيبقى مخدوم (ولو مخدوم أصلًا مفيش تغيير).
-    // approvedClassId بيثبّت للقواعد إن الخادم ده مسؤول عن الفصل اللي اتقدّم له.
-    batch.update(_db.collection('users').doc(request.studentId), {
-      'role': UserRole.student.name,
-      'approvedClassId': request.classId,
-    });
-    batch.update(_class(request.classId), {
-      'studentIds': FieldValue.arrayUnion([request.studentId]),
-    });
-    batch.delete(_requestAtClass(request.classId, request.studentId));
-    batch.delete(_requestAtStudent(request.classId, request.studentId));
-    return batch.commit();
-  }
 
   @override
   Future<void> approveRequestAsTeacher(JoinRequest request) async {
@@ -144,14 +173,6 @@ class FirestoreMembershipRepository implements MembershipRepository {
   }
 
   @override
-  Future<void> removeRequest(String classId, String studentId) {
-    final batch = _db.batch();
-    batch.delete(_requestAtClass(classId, studentId));
-    batch.delete(_requestAtStudent(classId, studentId));
-    return batch.commit();
-  }
-
-  @override
   Stream<List<SchoolClass>> watchAllClasses() {
     return _db
         .collection('classes')
@@ -171,24 +192,5 @@ class FirestoreMembershipRepository implements MembershipRepository {
         .collection('joinRequests')
         .snapshots()
         .map((snapshot) => snapshot.docs.map((d) => d.id).toSet());
-  }
-
-  @override
-  Future<void> requestToJoin({
-    required SchoolClass schoolClass,
-    required AppUser student,
-  }) {
-    final data = {
-      'classId': schoolClass.id,
-      'className': schoolClass.name,
-      'studentId': student.uid,
-      'studentName': student.displayName ?? student.email ?? 'No name',
-      'studentPhone': student.phone,
-      'createdAt': FieldValue.serverTimestamp(),
-    };
-    final batch = _db.batch();
-    batch.set(_requestAtClass(schoolClass.id, student.uid), data);
-    batch.set(_requestAtStudent(schoolClass.id, student.uid), data);
-    return batch.commit();
   }
 }

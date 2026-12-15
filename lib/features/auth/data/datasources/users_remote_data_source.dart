@@ -1,3 +1,4 @@
+import 'package:attendance/core/utils/offline_writes.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/entities/app_user.dart';
@@ -107,6 +108,6 @@ class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
 
   @override
   Future<void> updateRole(String uid, UserRole role) {
-    return _doc(uid).update({'role': role.name});
+    return _doc(uid).update({'role': role.name}).queueOffline();
   }
 }

@@ -1,3 +1,4 @@
+import 'package:attendance/core/utils/offline_writes.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../auth/domain/entities/app_user.dart';
@@ -51,6 +52,7 @@ class FirestoreAttendanceRemoteDataSource
 
     // الخادم مسموح له يقرأ المستخدمين اللي دورهم student بس (من القواعد)،
     // فبنجيبهم كلهم وبنفلتر على مخدومين الفصل.
+    // بدون نت بيرجع من النسخة المحفوظة على الجهاز.
     final snapshot = await _db
         .collection('users')
         .where('role', isEqualTo: UserRole.student.name)
@@ -64,7 +66,7 @@ class FirestoreAttendanceRemoteDataSource
         uid: doc.id,
         email: data['email'] as String?,
         displayName: data['displayName'] as String?,
-                hasAccount: data['hasAccount'] as bool? ?? true,
+        hasAccount: data['hasAccount'] as bool? ?? true,
         role: UserRole.student,
       );
     }).toList();
@@ -79,11 +81,15 @@ class FirestoreAttendanceRemoteDataSource
 
   @override
   Future<AttendanceSheet?> getSheet(String classId, String date) async {
-    final doc = await _db
-        .collection('attendance')
-        .doc('${classId}_$date')
-        .get();
-    final data = doc.data();
+    final ref = _db.collection('attendance').doc('${classId}_$date');
+    DocumentSnapshot<Map<String, dynamic>>? doc;
+    try {
+      doc = await ref.get();
+    } on FirebaseException catch (error) {
+      // مفيش نت ومفيش نسخة محفوظة من اليوم ده: نعتبره "لسه ما اتسجّلش"
+      if (error.code != 'unavailable') rethrow;
+    }
+    final data = doc?.data();
     if (data == null) return null;
     return attendanceSheetFromMap(data);
   }
@@ -122,9 +128,11 @@ class FirestoreAttendanceRemoteDataSource
       );
     }
 
-    return batch.commit();
+    // بدون نت: بيتحفظ على الجهاز ويتبعت لوحده لما النت يرجع
+    return batch.commit().queueOffline();
   }
 }
+
 /// بيحوّل مستند attendance لـ AttendanceSheet (بيستخدمها التقارير كمان)
 AttendanceSheet attendanceSheetFromMap(Map<String, dynamic> data) {
   final raw = data['records'] as Map<String, dynamic>? ?? const {};

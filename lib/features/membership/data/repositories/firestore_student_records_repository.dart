@@ -1,3 +1,4 @@
+import 'package:attendance/core/utils/offline_writes.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -39,7 +40,7 @@ class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
         'studentIds': FieldValue.arrayUnion([ref.id]),
       });
     }
-    return batch.commit();
+    return batch.commit().queueOffline();
   }
 
   @override
@@ -51,7 +52,7 @@ class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
     return _db.collection('users').doc(id).update({
       'displayName': name,
       'phone': phone,
-    });
+    }).queueOffline();
   }
 
   @override
@@ -73,10 +74,7 @@ class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
   Future<List<AppUser>> getLinkCandidates() async {
     final snapshot = await _db
         .collection('users')
-        .where(
-          'role',
-          whereIn: [UserRole.student.name, UserRole.pending.name],
-        )
+        .where('role', whereIn: [UserRole.student.name, UserRole.pending.name])
         .get();
 
     final accounts = snapshot.docs
@@ -101,8 +99,10 @@ class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
     required String accountUid,
   }) async {
     final users = _db.collection('users');
+    // الدمج لازم يقرا من السيرفر (مش من النسخة المحفوظة على الجهاز)
+    const serverOnly = GetOptions(source: Source.server);
 
-    final accountSnap = await users.doc(accountUid).get();
+    final accountSnap = await users.doc(accountUid).get(serverOnly);
     if (!accountSnap.exists) throw StateError('Account not found');
     final accountRole = UserRole.fromString(
       accountSnap.data()?['role'] as String?,
@@ -112,14 +112,17 @@ class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
     final classes = await _db
         .collection('classes')
         .where('studentIds', arrayContains: recordId)
-        .get();
+        .get(serverOnly);
     // كل مستندات الحضور اللي فيها السجل القديم (حتى لو اتشال من الفصل بعدين)
     final sheets = await _db
         .collection('attendance')
         .where('records.$recordId', whereIn: ['present', 'absent', 'late'])
-        .get();
+        .get(serverOnly);
     // نسخ الحضور الخاصة بالسجل القديم
-    final oldCopies = await users.doc(recordId).collection('attendance').get();
+    final oldCopies = await users
+        .doc(recordId)
+        .collection('attendance')
+        .get(serverOnly);
 
     // المرحلة 1: نضيف الحساب الحقيقي (لو اتعادت مفيش مشكلة)
     final addOps = <void Function(WriteBatch)>[];
@@ -138,7 +141,8 @@ class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
     for (final s in sheets.docs) {
       final records = s.data()['records'] as Map<String, dynamic>;
       addOps.add(
-        (b) => b.update(s.reference, {'records.$accountUid': records[recordId]}),
+        (b) =>
+            b.update(s.reference, {'records.$accountUid': records[recordId]}),
       );
     }
     for (final copy in oldCopies.docs) {
@@ -161,7 +165,8 @@ class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
     }
     for (final s in sheets.docs) {
       removeOps.add(
-        (b) => b.update(s.reference, {'records.$recordId': FieldValue.delete()}),
+        (b) =>
+            b.update(s.reference, {'records.$recordId': FieldValue.delete()}),
       );
     }
     for (final copy in oldCopies.docs) {
@@ -208,7 +213,7 @@ class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
       'accountName': account.displayName ?? account.email ?? 'No name',
       'requestedBy': teacherId,
       'createdAt': FieldValue.serverTimestamp(),
-    });
+    }).queueOffline();
   }
 
   @override
@@ -222,7 +227,9 @@ class FirestoreStudentRecordsRepository implements StudentRecordsRepository {
 
   @override
   Future<void> rejectLinkRequest(LinkRequest request) {
-    return _linkRequests(request.classId).doc(request.recordId).delete();
+    return _linkRequests(
+      request.classId,
+    ).doc(request.recordId).delete().queueOffline();
   }
 
   /// الـ batch حده 500 عملية، فبنقسم على دفعات 400.
