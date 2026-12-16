@@ -37,6 +37,9 @@ class _FakeClassesRepository implements ClassesRepository {
   @override
   Future<void> createClass(String name) async {}
 
+    @override
+  Future<void> renameClass(String id, String name) async {}
+
   @override
   Future<void> deleteClass(String id) async {}
 

@@ -14,10 +14,29 @@ import 'class_details_page.dart';
 Future<void> showAddClassDialog(BuildContext context) async {
   final name = await showDialog<String>(
     context: context,
-    builder: (_) => const _AddClassDialog(),
+    builder: (_) =>
+        const _ClassNameDialog(title: 'New class', confirmLabel: 'Add'),
   );
   if (name != null && context.mounted) {
     context.read<ClassesCubit>().createClass(name);
+  }
+}
+
+/// بيفتح نافذة تعديل اسم الفصل (الاسم القديم مكتوب جواها)
+Future<void> showRenameClassDialog(
+  BuildContext context,
+  SchoolClass schoolClass,
+) async {
+  final name = await showDialog<String>(
+    context: context,
+    builder: (_) => _ClassNameDialog(
+      title: 'Rename class',
+      confirmLabel: 'Save',
+      initialName: schoolClass.name,
+    ),
+  );
+  if (name != null && context.mounted) {
+    context.read<ClassesCubit>().renameClass(schoolClass.id, name);
   }
 }
 
@@ -107,6 +126,7 @@ class ClassesTab extends StatelessWidget {
                     builder: (_) => ClassDetailsPage(classId: c.id),
                   ),
                 ),
+                onRename: () => showRenameClassDialog(context, c),
                 onDelete: () => _delete(context, c),
               ),
             );
@@ -120,11 +140,13 @@ class _ClassCard extends StatelessWidget {
   const _ClassCard({
     required this.schoolClass,
     required this.onOpen,
+    required this.onRename,
     required this.onDelete,
   });
 
   final SchoolClass schoolClass;
   final VoidCallback onOpen;
+  final VoidCallback onRename;
   final VoidCallback onDelete;
 
   @override
@@ -162,10 +184,20 @@ class _ClassCard extends StatelessWidget {
             ],
           ),
         ),
-        trailing: IconButton(
-          icon: Icon(Icons.delete_outline, color: scheme.error),
-          tooltip: 'Delete class',
-          onPressed: onDelete,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Rename class',
+              onPressed: onRename,
+            ),
+            IconButton(
+              icon: Icon(Icons.delete_outline, color: scheme.error),
+              tooltip: 'Delete class',
+              onPressed: onDelete,
+            ),
+          ],
         ),
         onTap: onOpen,
       ),
@@ -193,15 +225,24 @@ class _CountPill extends StatelessWidget {
   }
 }
 
-class _AddClassDialog extends StatefulWidget {
-  const _AddClassDialog();
+
+class _ClassNameDialog extends StatefulWidget {
+  const _ClassNameDialog({
+    required this.title,
+    required this.confirmLabel,
+    this.initialName = '',
+  });
+
+  final String title;
+  final String confirmLabel;
+  final String initialName;
 
   @override
-  State<_AddClassDialog> createState() => _AddClassDialogState();
+  State<_ClassNameDialog> createState() => _ClassNameDialogState();
 }
 
-class _AddClassDialogState extends State<_AddClassDialog> {
-  final _name = TextEditingController();
+class _ClassNameDialogState extends State<_ClassNameDialog> {
+  late final _name = TextEditingController(text: widget.initialName);
 
   @override
   void dispose() {
@@ -217,7 +258,7 @@ class _AddClassDialogState extends State<_AddClassDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('New class'),
+      title: Text(widget.title),
       content: TextField(
         controller: _name,
         autofocus: true,
@@ -229,7 +270,7 @@ class _AddClassDialogState extends State<_AddClassDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Add')),
+        FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
       ],
     );
   }

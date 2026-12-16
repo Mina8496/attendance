@@ -27,6 +27,10 @@ class _FakeClassesRepository implements ClassesRepository {
   @override
   Future<void> createClass(String name) => _record('create:$name');
 
+    @override
+  Future<void> renameClass(String id, String name) =>
+      _record('rename:$id:$name');
+
   @override
   Future<void> deleteClass(String id) => _record('delete:$id');
 
@@ -104,6 +108,71 @@ void main() {
       expect(
         cubit.state.errorMessage,
         'Could not add the class. Please try again.',
+      );
+    });
+
+        test('renameClass trims the name and calls the repository', () async {
+      repo.controller.add([const SchoolClass(id: '1', name: '3/B')]);
+      await _pump();
+
+      await cubit.renameClass('1', '  4/A  ');
+
+      expect(repo.calls, ['rename:1:4/A']);
+    });
+
+    test('renameClass ignores an empty name', () async {
+      repo.controller.add([const SchoolClass(id: '1', name: '3/B')]);
+      await _pump();
+
+      await cubit.renameClass('1', '   ');
+
+      expect(repo.calls, isEmpty);
+    });
+
+    test('renameClass ignores an unchanged name', () async {
+      repo.controller.add([const SchoolClass(id: '1', name: '3/B')]);
+      await _pump();
+
+      await cubit.renameClass('1', '3/B');
+
+      expect(repo.calls, isEmpty);
+    });
+
+    test('renameClass rejects a name used by another class', () async {
+      repo.controller.add([
+        const SchoolClass(id: '1', name: '3/B'),
+        const SchoolClass(id: '2', name: '4/A'),
+      ]);
+      await _pump();
+
+      await cubit.renameClass('1', '4/a');
+
+      expect(repo.calls, isEmpty);
+      expect(
+        cubit.state.errorMessage,
+        'A class with this name already exists.',
+      );
+    });
+
+    test('renameClass allows changing only the letter case', () async {
+      repo.controller.add([const SchoolClass(id: '1', name: '3/b')]);
+      await _pump();
+
+      await cubit.renameClass('1', '3/B');
+
+      expect(repo.calls, ['rename:1:3/B']);
+    });
+
+    test('renameClass failure sets an error message', () async {
+      repo.controller.add([const SchoolClass(id: '1', name: '3/B')]);
+      await _pump();
+      repo.shouldFail = true;
+
+      await cubit.renameClass('1', '4/A');
+
+      expect(
+        cubit.state.errorMessage,
+        'Could not rename the class. Please try again.',
       );
     });
 

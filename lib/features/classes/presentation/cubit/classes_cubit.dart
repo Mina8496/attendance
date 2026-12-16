@@ -60,6 +60,39 @@ class ClassesCubit extends Cubit<ClassesState> {
     }
   }
 
+  Future<void> renameClass(String id, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+
+    emit(state.copyWith(clearError: true));
+
+    final current = state.classes.where((c) => c.id == id).firstOrNull;
+    if (current == null || current.name == trimmed) return;
+
+    // نفس فحص التكرار بتاع createClass، بس بنستثني الفصل نفسه
+    // (عشان يقدر يغيّر 3/b إلى 3/B)
+    final exists = state.classes.any(
+      (c) => c.id != id && c.name.toLowerCase() == trimmed.toLowerCase(),
+    );
+    if (exists) {
+      emit(
+        state.copyWith(errorMessage: 'A class with this name already exists.'),
+      );
+      return;
+    }
+
+    try {
+      await _repository.renameClass(id, trimmed);
+    } catch (error, stackTrace) {
+      developer.log('Rename class error', error: error, stackTrace: stackTrace);
+      emit(
+        state.copyWith(
+          errorMessage: 'Could not rename the class. Please try again.',
+        ),
+      );
+    }
+  }
+
   Future<void> deleteClass(String id) async {
     emit(state.copyWith(clearError: true));
     try {

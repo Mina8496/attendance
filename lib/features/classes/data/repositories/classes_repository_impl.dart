@@ -12,6 +12,9 @@ class ClassesRepositoryImpl implements ClassesRepository {
 
   @override
   Future<void> createClass(String name) => _remote.createClass(name);
+  @override
+  Future<void> renameClass(String id, String name) =>
+      _remote.renameClass(id, name);
 
   @override
   Future<void> deleteClass(String id) => _remote.deleteClass(id);
