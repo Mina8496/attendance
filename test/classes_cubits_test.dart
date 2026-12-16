@@ -51,6 +51,8 @@ class _FakeUsersRepository implements UsersAdminRepository {
 
   @override
   Future<void> setRole(String uid, UserRole role) async {}
+    @override
+  Future<void> setSuspended(String uid, bool suspended) async {}
 }
 
 Future<void> _pump() => Future<void>.delayed(Duration.zero);

@@ -209,7 +209,8 @@ enum _UserFilter {
   all('All'),
   waiting('Waiting'),
   teachers('Teachers'),
-  students('Students');
+  students('Students'),
+  suspended('Suspended');
 
   const _UserFilter(this.label);
 
@@ -220,6 +221,7 @@ enum _UserFilter {
     _UserFilter.waiting => user.role == UserRole.pending,
     _UserFilter.teachers => user.role == UserRole.teacher,
     _UserFilter.students => user.role == UserRole.student,
+    _UserFilter.suspended => user.suspended,
   };
 }
 
@@ -380,6 +382,8 @@ class _RoleChip extends StatelessWidget {
   }
 }
 
+enum _UserAction { edit, suspend, reactivate }
+
 class _UserTile extends StatelessWidget {
   const _UserTile({required this.user});
 
@@ -392,14 +396,65 @@ class _UserTile extends StatelessWidget {
     UserRole.student,
   ];
 
+  Future<void> _confirmSuspend(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Suspend account'),
+        content: Text(
+          'Suspend "${user.displayName ?? user.email ?? 'this user'}"? '
+          'They will be locked out of the app until you reactivate the '
+          'account. Their classes and attendance records are kept.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Suspend'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) {
+      context.read<UsersCubit>().setSuspended(user.uid, true);
+    }
+  }
+
+  void _onAction(BuildContext context, _UserAction action) {
+    switch (action) {
+      case _UserAction.edit:
+        showStudentFormDialog(context, editing: user);
+      case _UserAction.suspend:
+        _confirmSuspend(context);
+      case _UserAction.reactivate:
+        context.read<UsersCubit>().setSuspended(user.uid, false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final waiting = user.role == UserRole.pending;
 
+    final Color? cardColor;
+    if (user.suspended) {
+      cardColor = scheme.errorContainer.withValues(alpha: 0.35);
+    } else if (waiting) {
+      cardColor = scheme.tertiaryContainer.withValues(alpha: 0.35);
+    } else {
+      cardColor = null;
+    }
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      color: waiting ? scheme.tertiaryContainer.withValues(alpha: 0.35) : null,
+      color: cardColor,
       child: ListTile(
         leading: UserAvatar(name: user.displayName),
         title: Text(
@@ -407,10 +462,23 @@ class _UserTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text(
-          user.contact,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(user.contact, maxLines: 2, overflow: TextOverflow.ellipsis),
+            if (user.suspended)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Suspended',
+                  style: TextStyle(
+                    color: scheme.error,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+          ],
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -432,10 +500,26 @@ class _UserTile extends StatelessWidget {
                 ],
                 child: _RoleChip(role: user.role, showArrow: true),
               ),
-            IconButton(
-              icon: const Icon(Icons.edit_outlined),
-              tooltip: 'Edit details',
-              onPressed: () => showStudentFormDialog(context, editing: user),
+            PopupMenuButton<_UserAction>(
+              tooltip: 'More options',
+              onSelected: (action) => _onAction(context, action),
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: _UserAction.edit,
+                  child: Text('Edit details'),
+                ),
+                if (user.role != UserRole.admin)
+                  if (user.suspended)
+                    const PopupMenuItem(
+                      value: _UserAction.reactivate,
+                      child: Text('Reactivate account'),
+                    )
+                  else
+                    const PopupMenuItem(
+                      value: _UserAction.suspend,
+                      child: Text('Suspend account'),
+                    ),
+              ],
             ),
           ],
         ),

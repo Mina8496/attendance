@@ -74,6 +74,23 @@ void main() {
     await cubit.signIn('user@example.com', 'whatever');
     await statesEmitted;
   });
+
+  test('a suspended user is exposed in the auth state', () async {
+    const user = AppUser(uid: 'u1', email: 'u@example.com', suspended: true);
+    final stateEmitted = expectLater(
+      cubit.stream,
+      emits(
+        isA<AuthState>().having(
+          (state) => state.user?.suspended,
+          'suspended',
+          true,
+        ),
+      ),
+    );
+
+    repository.authStateController.add(user);
+    await stateEmitted;
+  });
 }
 
 class _FakeAuthRepository implements AuthRepository {
@@ -96,7 +113,7 @@ class _FakeAuthRepository implements AuthRepository {
   @override
   Future<AppUser> signUp({
     required String displayName,
-        required String phone,
+    required String phone,
     required String email,
     required String password,
   }) async {

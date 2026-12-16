@@ -34,6 +34,7 @@ class AuthRepositoryImpl implements AuthRepository {
               displayName: profile.displayName ?? user.displayName,
               phone: profile.phone,
               role: profile.role,
+              suspended: profile.suspended,
             ),
           );
     });

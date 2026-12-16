@@ -52,6 +52,37 @@ class UsersCubit extends Cubit<UsersState> {
     }
   }
 
+    Future<void> setSuspended(String uid, bool suspended) async {
+    emit(state.copyWith(clearError: true));
+
+    // المدير ما يتوقفش (والقواعد بتمنعه كمان)
+    final isAdmin = state.users.any(
+      (u) => u.uid == uid && u.role == UserRole.admin,
+    );
+    if (suspended && isAdmin) {
+      emit(state.copyWith(errorMessage: 'Admin accounts cannot be suspended.'));
+      return;
+    }
+
+    try {
+      await _repository.setSuspended(uid, suspended);
+      // الـ stream هيبعت القايمة المحدّثة لوحده
+    } catch (error, stackTrace) {
+      developer.log(
+        'Set suspended error',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      emit(
+        state.copyWith(
+          errorMessage: suspended
+              ? 'Could not suspend the account. Please try again.'
+              : 'Could not reactivate the account. Please try again.',
+        ),
+      );
+    }
+  }
+
   @override
   Future<void> close() async {
     await _subscription.cancel();

@@ -19,7 +19,8 @@ import 'package:attendance/features/student/presentation/cubit/student_attendanc
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeStudentRepository implements StudentAttendanceRepository {
-  final controller = StreamController<List<StudentAttendanceRecord>>.broadcast();
+  final controller =
+      StreamController<List<StudentAttendanceRecord>>.broadcast();
 
   @override
   Stream<List<StudentAttendanceRecord>> watchRecords(String studentId) =>
@@ -37,7 +38,7 @@ class _FakeClassesRepository implements ClassesRepository {
   @override
   Future<void> createClass(String name) async {}
 
-    @override
+  @override
   Future<void> renameClass(String id, String name) async {}
 
   @override
@@ -60,6 +61,9 @@ class _FakeUsersRepository implements UsersAdminRepository {
 
   @override
   Future<void> setRole(String uid, UserRole role) async {}
+
+  @override
+  Future<void> setSuspended(String uid, bool suspended) async {}
 }
 
 class _FakeReportsRepository implements ReportsRepository {
@@ -205,17 +209,20 @@ void main() {
       expect(cubit.state.classes.single.id, 'c1');
     });
 
-    test('selectClass builds rows with the most absent student first', () async {
-      await _pump();
-      await cubit.selectClass('c1');
+    test(
+      'selectClass builds rows with the most absent student first',
+      () async {
+        await _pump();
+        await cubit.selectClass('c1');
 
-      expect(reports.requests, ['c1:2026-09-04:2026-12-03']);
-      expect(cubit.state.sessions, 2);
-      expect(cubit.state.totals.absentCount, 3);
-      expect(cubit.state.rows.first.uid, 's2'); // غاب 100%
-      expect(cubit.state.rows.first.name, 'B');
-      expect(cubit.state.rows.last.stats.absencePercent, 50);
-    });
+        expect(reports.requests, ['c1:2026-09-04:2026-12-03']);
+        expect(cubit.state.sessions, 2);
+        expect(cubit.state.totals.absentCount, 3);
+        expect(cubit.state.rows.first.uid, 's2'); // غاب 100%
+        expect(cubit.state.rows.first.name, 'B');
+        expect(cubit.state.rows.last.stats.absencePercent, 50);
+      },
+    );
 
     test('setRange reloads the report for the new period', () async {
       await _pump();

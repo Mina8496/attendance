@@ -4,7 +4,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/entities/user_role.dart';
 
-typedef UserProfile = ({UserRole role, String? displayName, String? phone});
+typedef UserProfile = ({
+  UserRole role,
+  String? displayName,
+  String? phone,
+  bool suspended,
+});
 
 abstract class UsersRemoteDataSource {
   Future<void> createProfile({
@@ -29,6 +34,9 @@ abstract class UsersRemoteDataSource {
 
   /// للمدير: تغيير دور مستخدم.
   Future<void> updateRole(String uid, UserRole role);
+
+  /// للمدير: إيقاف حساب أو إرجاعه.
+  Future<void> setSuspended(String uid, bool suspended);
 }
 
 class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
@@ -82,6 +90,7 @@ class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
         role: UserRole.fromString(data?['role'] as String?),
         displayName: data?['displayName'] as String?,
         phone: data?['phone'] as String?,
+        suspended: data?['suspended'] as bool? ?? false,
       );
     });
   }
@@ -101,6 +110,7 @@ class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
               phone: data['phone'] as String?,
               hasAccount: data['hasAccount'] as bool? ?? true,
               role: UserRole.fromString(data['role'] as String?),
+              suspended: data['suspended'] as bool? ?? false,
             );
           }).toList(),
         );
@@ -109,5 +119,10 @@ class FirestoreUsersRemoteDataSource implements UsersRemoteDataSource {
   @override
   Future<void> updateRole(String uid, UserRole role) {
     return _doc(uid).update({'role': role.name}).queueOffline();
+  }
+
+  @override
+  Future<void> setSuspended(String uid, bool suspended) {
+    return _doc(uid).update({'suspended': suspended}).queueOffline();
   }
 }

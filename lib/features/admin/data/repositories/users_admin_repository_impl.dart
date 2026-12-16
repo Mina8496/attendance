@@ -17,6 +17,10 @@ class UsersAdminRepositoryImpl implements UsersAdminRepository {
   Future<void> setRole(String uid, UserRole role) =>
       _users.updateRole(uid, role);
 
+  @override
+  Future<void> setSuspended(String uid, bool suspended) =>
+      _users.setSuspended(uid, suspended);
+
   // الـ pending الأول، وبعدين أبجديًا بالاسم
   int _compare(AppUser a, AppUser b) {
     final aOrder = a.role == UserRole.pending ? 0 : 1;
