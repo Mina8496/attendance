@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:attendance/core/widgets/animated_appear.dart';
 import 'package:attendance/core/widgets/state_views.dart';
 import 'package:attendance/core/widgets/user_avatar.dart';
@@ -34,7 +35,7 @@ class ReportsTab extends StatelessWidget {
       listener: (context, state) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+          ..showSnackBar(SnackBar(content: AppText(state.errorMessage!)));
       },
       child: BlocBuilder<ReportsCubit, ReportsState>(
         builder: (context, state) => AnimatedSwitcher(
@@ -106,7 +107,7 @@ class ReportsTab extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(
+          child: AppText(
             'Students (${state.rows.length})',
             style: Theme.of(context).textTheme.titleMedium,
           ),
@@ -144,16 +145,16 @@ class _FiltersCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Class', style: Theme.of(context).textTheme.labelLarge),
+            AppText('Class', style: Theme.of(context).textTheme.labelLarge),
             const SizedBox(height: 4),
             DropdownButton<String>(
               isExpanded: true,
               value: state.selectedClassId,
-              hint: const Text('Choose a class'),
+              hint: const AppText('Choose a class'),
               underline: const SizedBox.shrink(),
               items: [
                 for (final c in state.classes)
-                  DropdownMenuItem(value: c.id, child: Text(c.name)),
+                  DropdownMenuItem(value: c.id, child: AppText(c.name)),
               ],
               onChanged: (id) {
                 if (id != null) context.read<ReportsCubit>().selectClass(id);
@@ -165,13 +166,13 @@ class _FiltersCard extends StatelessWidget {
                 Icon(Icons.date_range, color: scheme.primary),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     '${dateKey(state.from)}  →  ${dateKey(state.to)}',
                   ),
                 ),
                 TextButton(
                   onPressed: () => _pickRange(context, state),
-                  child: const Text('Change'),
+                  child: const AppText('Change'),
                 ),
               ],
             ),
@@ -229,9 +230,11 @@ class _StudentRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name, style: text.titleSmall),
-                      Text(
-                        'Present $present • Late $late • Absent $absent',
+                      AppText(name, style: text.titleSmall),
+                      AppText(
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'حاضر $present • متأخر $late • غائب $absent'
+                            : 'Present $present • Late $late • Absent $absent',
                         style: text.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -239,7 +242,7 @@ class _StudentRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                Text(
+                AppText(
                   hasData ? '$absencePercent%' : '—',
                   style: text.titleMedium?.copyWith(
                     color: color,
@@ -265,7 +268,7 @@ class _StudentRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
+              AppText(
                 'Absence rate',
                 style: text.labelSmall?.copyWith(
                   color: scheme.onSurfaceVariant,

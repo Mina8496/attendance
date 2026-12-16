@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'app/app.dart';
+import 'core/l10n/app_language.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -15,5 +16,6 @@ Future<void> main() async {
     persistenceEnabled: true,
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
+  await AppLanguage.instance.load();
   runApp(const AttendanceApp());
 }

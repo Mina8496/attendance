@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -8,10 +9,7 @@ import '../cubit/link_student_state.dart';
 import '../cubit/load_status.dart';
 
 /// المدير يربط مخدوم من غير حساب بحساب حقيقي.
-Future<void> showLinkStudentDialog(
-  BuildContext context,
-  AppUser record,
-) async {
+Future<void> showLinkStudentDialog(BuildContext context, AppUser record) async {
   final messenger = ScaffoldMessenger.of(context);
   final linked = await showDialog<bool>(
     context: context,
@@ -25,7 +23,7 @@ Future<void> showLinkStudentDialog(
   );
   if (linked == true) {
     messenger.showSnackBar(
-      const SnackBar(content: Text('Student linked to the account.')),
+      const SnackBar(content: AppText('Student linked to the account.')),
     );
   }
 }
@@ -42,7 +40,9 @@ class _LinkStudentDialog extends StatelessWidget {
       listener: (context, state) => Navigator.of(context).pop(true),
       builder: (context, state) {
         return AlertDialog(
-          title: Text('Link ${record.displayName ?? 'student'}'),
+          title: AppText(
+            'Link ${record.displayName ?? AppText.translate(context, 'student')}',
+          ),
           content: SizedBox(
             width: double.maxFinite,
             height: 380,
@@ -53,7 +53,7 @@ class _LinkStudentDialog extends StatelessWidget {
               onPressed: state.linking
                   ? null
                   : () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
+              child: const AppText('Cancel'),
             ),
           ],
         );
@@ -69,29 +69,29 @@ class _LinkStudentDialog extends StatelessWidget {
       case LoadStatus.loading:
         return const Center(child: CircularProgressIndicator());
       case LoadStatus.failure:
-        return const Center(child: Text('Could not load accounts.'));
+        return const Center(child: AppText('Could not load accounts.'));
       case LoadStatus.ready:
         final visible = state.visibleCandidates;
         return Column(
           children: [
             TextField(
               onChanged: context.read<LinkStudentCubit>().setQuery,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                hintText: 'Search accounts',
+                hintText: AppText.translate(context, 'Search accounts'),
               ),
             ),
             if (state.errorMessage != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(
+                child: AppText(
                   state.errorMessage!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
             Expanded(
               child: visible.isEmpty
-                  ? const Center(child: Text('No accounts found.'))
+                  ? const Center(child: AppText('No accounts found.'))
                   : ListView.builder(
                       itemCount: visible.length,
                       itemBuilder: (context, index) {
@@ -102,10 +102,10 @@ class _LinkStudentDialog extends StatelessWidget {
                             phone.isNotEmpty &&
                             account.phone == phone;
                         return ListTile(
-                          title: Text(account.displayName ?? 'No name'),
-                          subtitle: Text(account.contact),
+                          title: AppText(account.displayName ?? 'No name'),
+                          subtitle: AppText(account.contact),
                           trailing: samePhone
-                              ? const Chip(label: Text('Same phone'))
+                              ? const Chip(label: AppText('Same phone'))
                               : null,
                           onTap: () => _confirmAndLink(context, account),
                         );
@@ -121,21 +121,21 @@ class _LinkStudentDialog extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Link account?'),
-        content: Text(
-          '${record.displayName ?? 'This student'} will be merged into '
-          '${account.displayName ?? account.email ?? 'this account'}. '
+        title: const AppText('Link account?'),
+        content: AppText(
+          '${record.displayName ?? AppText.translate(dialogContext, 'This student')} will be merged into '
+          '${account.displayName ?? account.email ?? AppText.translate(dialogContext, 'this account')}. '
           'Classes and attendance history move to the account. '
           'This cannot be undone.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Link'),
+            child: const AppText('Link'),
           ),
         ],
       ),

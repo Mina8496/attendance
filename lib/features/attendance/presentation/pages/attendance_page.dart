@@ -1,7 +1,7 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../auth/domain/entities/user_role.dart';
 import '../../../classes/domain/entities/school_class.dart';
 import '../../data/datasources/attendance_remote_data_source.dart';
 import '../../data/repositories/attendance_repository_impl.dart';
@@ -64,7 +64,9 @@ class _AttendanceView extends StatelessWidget {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            SnackBar(content: Text(state.errorMessage ?? state.successMessage!)),
+            SnackBar(
+              content: AppText(state.errorMessage ?? state.successMessage!),
+            ),
           );
       },
       child: BlocBuilder<AttendanceCubit, AttendanceState>(
@@ -73,7 +75,7 @@ class _AttendanceView extends StatelessWidget {
               state.loadStatus == AttendanceLoadStatus.ready &&
               state.students.isNotEmpty;
           return Scaffold(
-            appBar: AppBar(title: Text(title)),
+            appBar: AppBar(title: AppText(title)),
             body: _body(context, state),
             bottomNavigationBar: canSave
                 ? SafeArea(
@@ -87,9 +89,11 @@ class _AttendanceView extends StatelessWidget {
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
-                            : const Text('Save'),
+                            : const AppText('Save'),
                       ),
                     ),
                   )
@@ -111,8 +115,8 @@ class _AttendanceView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Could not load attendance.'),
-              TextButton(onPressed: cubit.retry, child: const Text('Retry')),
+              const AppText('Could not load attendance.'),
+              TextButton(onPressed: cubit.retry, child: const AppText('Retry')),
             ],
           ),
         );
@@ -121,13 +125,13 @@ class _AttendanceView extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.event),
-              title: Text(dateKey(state.date)),
+              title: AppText(dateKey(state.date)),
               subtitle: state.alreadyRecorded
-                  ? const Text('Already recorded. Saving will update it.')
+                  ? const AppText('Already recorded. Saving will update it.')
                   : null,
               trailing: TextButton(
                 onPressed: () => _pickDate(context, state.date),
-                child: const Text('Change'),
+                child: const AppText('Change'),
               ),
             ),
             Padding(
@@ -135,15 +139,17 @@ class _AttendanceView extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Marked ${state.marks.length} of ${state.students.length}',
+                    child: AppText(
+                      Localizations.localeOf(context).languageCode == 'ar'
+                          ? 'تم تسجيل ${state.marks.length} من ${state.students.length}'
+                          : 'Marked ${state.marks.length} of ${state.students.length}',
                     ),
                   ),
                   TextButton(
                     onPressed: state.students.isEmpty
                         ? null
                         : () => cubit.markAll(AttendanceStatus.present),
-                    child: const Text('All present'),
+                    child: const AppText('All present'),
                   ),
                 ],
               ),
@@ -152,8 +158,10 @@ class _AttendanceView extends StatelessWidget {
             Expanded(
               child: state.students.isEmpty
                   ? Center(
-                      child: Text(
-                        'No ${UserRole.student.label} in this class yet.',
+                      child: AppText(
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'لا يوجد مخدومون في هذا الفصل حتى الآن.'
+                            : 'No students in this class yet.',
                       ),
                     )
                   : ListView.separated(
@@ -164,7 +172,7 @@ class _AttendanceView extends StatelessWidget {
                         final student = state.students[index];
                         final mark = state.marks[student.uid];
                         return ListTile(
-                          title: Text(
+                          title: AppText(
                             student.displayName ?? student.email ?? 'No name',
                           ),
                           subtitle: Padding(
@@ -177,7 +185,10 @@ class _AttendanceView extends StatelessWidget {
                               ),
                               segments: [
                                 for (final s in AttendanceStatus.values)
-                                  ButtonSegment(value: s, label: Text(s.label)),
+                                  ButtonSegment(
+                                    value: s,
+                                    label: AppText(s.label),
+                                  ),
                               ],
                               selected: mark == null ? {} : {mark},
                               onSelectionChanged: (selection) {

@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:attendance/features/attendance/domain/entities/attendance_stats.dart';
 import 'package:flutter/material.dart';
 
@@ -35,9 +36,9 @@ class AttendanceSummaryCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Text('Absence rate', style: textTheme.titleMedium),
-            Text('${stats.absencePercent}%', style: textTheme.headlineLarge),
-            if (subtitle != null) Text(subtitle!),
+            AppText('Absence rate', style: textTheme.titleMedium),
+            AppText('${stats.absencePercent}%', style: textTheme.headlineLarge),
+            if (subtitle != null) AppText(subtitle!),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -64,8 +65,8 @@ class _Count extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text('$value', style: Theme.of(context).textTheme.titleLarge),
-        Text(label),
+        AppText('$value', style: Theme.of(context).textTheme.titleLarge),
+        AppText(label),
       ],
     );
   }

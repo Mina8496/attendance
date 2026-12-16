@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:flutter/material.dart';
 
 import 'animated_appear.dart';
@@ -42,10 +43,10 @@ class EmptyView extends StatelessWidget {
                 child: Icon(icon, size: 36, color: scheme.onPrimaryContainer),
               ),
               const SizedBox(height: 16),
-              Text(title, textAlign: TextAlign.center, style: text.titleMedium),
+              AppText(title, textAlign: TextAlign.center, style: text.titleMedium),
               if (message != null) ...[
                 const SizedBox(height: 8),
-                Text(
+                AppText(
                   message!,
                   textAlign: TextAlign.center,
                   style: text.bodyMedium?.copyWith(

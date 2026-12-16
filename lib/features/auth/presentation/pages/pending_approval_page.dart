@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:attendance/features/auth/domain/entities/app_user.dart';
 import 'package:attendance/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:attendance/features/membership/data/repositories/firestore_membership_repository.dart';
@@ -22,12 +23,13 @@ class PendingApprovalPage extends StatelessWidget {
       ),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('مرحبًا'),
+          title: const AppText('مرحبًا'),
           actions: [
+            const LanguagePickerButton(),
             IconButton(
               onPressed: () => context.read<AuthCubit>().signOut(),
               icon: const Icon(Icons.logout),
-              tooltip: 'تسجيل الخروج',
+              tooltip: AppText.translate(context, 'Sign out'),
             ),
           ],
         ),
@@ -39,13 +41,13 @@ class PendingApprovalPage extends StatelessWidget {
                 children: [
                   Icon(Icons.hourglass_top, size: 48),
                   SizedBox(height: 12),
-                  Text(
+                  AppText(
                     'حسابك لسه مستني موافقة الخدمة',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 8),
-                  Text(
+                  AppText(
                     'اختار فصلك، وأول ما الخادم يوافق هتتحول الشاشة لوحدها.',
                     textAlign: TextAlign.center,
                   ),

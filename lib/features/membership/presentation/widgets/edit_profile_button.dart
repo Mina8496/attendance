@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
@@ -18,7 +19,7 @@ class EditProfileButton extends StatelessWidget {
       if (!context.mounted) return;
       if (user == null) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('Could not load your details.')),
+          const SnackBar(content: AppText('Could not load your details.')),
         );
         return;
       }
@@ -26,7 +27,7 @@ class EditProfileButton extends StatelessWidget {
     } catch (error, stackTrace) {
       developer.log('Load profile error', error: error, stackTrace: stackTrace);
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not load your details.')),
+        const SnackBar(content: AppText('Could not load your details.')),
       );
     }
   }
@@ -35,7 +36,7 @@ class EditProfileButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       icon: const Icon(Icons.manage_accounts),
-      tooltip: 'Edit my details',
+      tooltip: AppText.translate(context, 'Edit my details'),
       onPressed: () => _open(context),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -28,13 +29,14 @@ class TeacherHomePage extends StatelessWidget {
       ),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('My classes'),
+          title: const AppText('My classes'),
           actions: [
+            const LanguagePickerButton(),
             EditProfileButton(uid: teacherId),
             IconButton(
               onPressed: () => context.read<AuthCubit>().signOut(),
               icon: const Icon(Icons.logout),
-              tooltip: 'Sign out',
+              tooltip: AppText.translate(context, 'Sign out'),
             ),
           ],
         ),
@@ -45,12 +47,12 @@ class TeacherHomePage extends StatelessWidget {
                 return const Center(child: CircularProgressIndicator());
               case ClassesStatus.failure:
                 return const Center(
-                  child: Text('Could not load your classes.'),
+                  child: AppText('Could not load your classes.'),
                 );
               case ClassesStatus.loaded:
                 if (state.classes.isEmpty) {
                   return const Center(
-                    child: Text('No classes assigned to you yet.'),
+                    child: AppText('No classes assigned to you yet.'),
                   );
                 }
                 return ListView.separated(
@@ -60,8 +62,8 @@ class TeacherHomePage extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final c = state.classes[index];
                     return ListTile(
-                      title: Text(c.name),
-                      subtitle: Text(
+                      title: AppText(c.name),
+                      subtitle: AppText(
                         '${c.studentIds.length} ${UserRole.student.label}',
                       ),
                       trailing: PopupMenuButton<String>(
@@ -82,11 +84,11 @@ class TeacherHomePage extends StatelessWidget {
                         itemBuilder: (context) => const [
                           PopupMenuItem(
                             value: 'students',
-                            child: Text('Manage students'),
+                            child: AppText('Manage students'),
                           ),
                           PopupMenuItem(
                             value: 'requests',
-                            child: Text('Join requests'),
+                            child: AppText('Join requests'),
                           ),
                         ],
                       ),

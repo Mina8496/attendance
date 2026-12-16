@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -59,7 +60,7 @@ class _StudentFormDialogState extends State<_StudentFormDialog> {
       builder: (context, state) {
         final saving = state.status == StudentFormStatus.saving;
         return AlertDialog(
-          title: Text(
+          title: AppText(
                         widget.editing == null ? 'Add student' : 'Edit details',
           ),
           content: Column(
@@ -69,7 +70,7 @@ class _StudentFormDialogState extends State<_StudentFormDialog> {
                 controller: _name,
                 enabled: !saving,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: const InputDecoration(label: AppText('Name')),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -77,13 +78,13 @@ class _StudentFormDialogState extends State<_StudentFormDialog> {
                 enabled: !saving,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
-                  labelText: 'Phone (optional)',
+                  label: AppText('Phone (optional)'),
                 ),
               ),
               if (state.errorMessage != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: Text(
+                  child: AppText(
                     state.errorMessage!,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
@@ -95,7 +96,7 @@ class _StudentFormDialogState extends State<_StudentFormDialog> {
           actions: [
             TextButton(
               onPressed: saving ? null : () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+              child: const AppText('Cancel'),
             ),
             FilledButton(
               onPressed: saving
@@ -110,7 +111,7 @@ class _StudentFormDialogState extends State<_StudentFormDialog> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Save'),
+                  : const AppText('Save'),
             ),
           ],
         );

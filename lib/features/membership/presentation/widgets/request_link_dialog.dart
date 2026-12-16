@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:flutter/material.dart';
 
 import '../../../auth/domain/entities/app_user.dart';
@@ -27,13 +28,15 @@ Future<void> showRequestLinkDialog(
   return showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: Text('Link ${record.displayName ?? 'student'}'),
+      title: AppText(
+        'Link ${record.displayName ?? AppText.translate(dialogContext, 'student')}',
+      ),
       content: SizedBox(
         width: double.maxFinite,
         height: 320,
         child: sorted.isEmpty
             ? const Center(
-                child: Text(
+                child: AppText(
                   'No student with an account in this class yet. '
                   'Approve their join request first.',
                   textAlign: TextAlign.center,
@@ -44,31 +47,31 @@ Future<void> showRequestLinkDialog(
                 itemBuilder: (itemContext, index) {
                   final account = sorted[index];
                   return ListTile(
-                    title: Text(account.displayName ?? 'No name'),
-                    subtitle: Text(account.contact),
+                    title: AppText(account.displayName ?? 'No name'),
+                    subtitle: AppText(account.contact),
                     trailing: samePhone(account)
-                        ? const Chip(label: Text('Same phone'))
+                        ? const Chip(label: AppText('Same phone'))
                         : null,
                     onTap: () async {
                       final ok = await showDialog<bool>(
                         context: itemContext,
                         builder: (confirmContext) => AlertDialog(
-                          title: const Text('Send link request?'),
-                          content: Text(
-                            'The admin will merge "${record.displayName ?? 'this student'}" '
-                            'into "${account.displayName ?? account.email ?? 'this account'}". '
+                          title: const AppText('Send link request?'),
+                          content: AppText(
+                            'The admin will merge "${record.displayName ?? AppText.translate(confirmContext, 'this student')}" '
+                            'into "${account.displayName ?? account.email ?? AppText.translate(confirmContext, 'this account')}". '
                             'Attendance history moves to the account.',
                           ),
                           actions: [
                             TextButton(
                               onPressed: () =>
                                   Navigator.of(confirmContext).pop(false),
-                              child: const Text('Cancel'),
+                              child: const AppText('Cancel'),
                             ),
                             FilledButton(
                               onPressed: () =>
                                   Navigator.of(confirmContext).pop(true),
-                              child: const Text('Send'),
+                              child: const AppText('Send'),
                             ),
                           ],
                         ),
@@ -85,7 +88,7 @@ Future<void> showRequestLinkDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('Close'),
+          child: const AppText('Close'),
         ),
       ],
     ),

@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:flutter/material.dart';
 
 /// رسالة تأكيد قبل شيل عضو من الفصل (عشان ما يتشالش بالغلط).
@@ -9,8 +10,8 @@ Future<bool> confirmRemoveFromClass(
   final ok = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Remove from class?'),
-      content: Text(
+      title: const AppText('Remove from class?'),
+      content: AppText(
         hasAccount
             ? '$name will be removed from this class.'
             : '$name will be removed from this class. '
@@ -19,11 +20,11 @@ Future<bool> confirmRemoveFromClass(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Cancel'),
+          child: const AppText('Cancel'),
         ),
         FilledButton(
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Remove'),
+          child: const AppText('Remove'),
         ),
       ],
     ),

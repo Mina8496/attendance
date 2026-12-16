@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:attendance/core/widgets/animated_appear.dart';
 import 'package:attendance/core/widgets/state_views.dart';
 import 'package:attendance/core/widgets/user_avatar.dart';
@@ -46,8 +47,8 @@ class _View extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Link account?'),
-        content: Text(
+        title: const AppText('Link account?'),
+        content: AppText(
           '"${request.recordName}" will be merged into "${request.accountName}". '
           'Classes and attendance history move to the account. '
           'This cannot be undone.',
@@ -55,11 +56,11 @@ class _View extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Link'),
+            child: const AppText('Link'),
           ),
         ],
       ),
@@ -76,10 +77,10 @@ class _View extends StatelessWidget {
       listener: (context, state) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+          ..showSnackBar(SnackBar(content: AppText(state.errorMessage!)));
       },
       child: Scaffold(
-        appBar: AppBar(title: Text('Link requests: $className')),
+        appBar: AppBar(title: AppText('Link requests: $className')),
         body: BlocBuilder<LinkRequestsCubit, LinkRequestsState>(
           builder: (context, state) => AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
@@ -175,7 +176,7 @@ class _LinkCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Text(
+            AppText(
               'Approving merges the classes and attendance history into the account.',
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
@@ -187,13 +188,13 @@ class _LinkCard extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: busy ? null : onApprove,
                   icon: const Icon(Icons.merge_type),
-                  label: const Text('Approve (merge)'),
+                  label: const AppText('Approve (merge)'),
                 ),
                 TextButton.icon(
                   onPressed: busy ? null : onReject,
                   style: TextButton.styleFrom(foregroundColor: scheme.error),
                   icon: const Icon(Icons.close),
-                  label: const Text('Reject'),
+                  label: const AppText('Reject'),
                 ),
               ],
             ),
@@ -217,14 +218,14 @@ class _Person extends StatelessWidget {
       children: [
         UserAvatar(name: name),
         const SizedBox(height: 6),
-        Text(
+        AppText(
           name,
           textAlign: TextAlign.center,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.titleSmall,
         ),
-        Text(
+        AppText(
           caption,
           style: Theme.of(
             context,

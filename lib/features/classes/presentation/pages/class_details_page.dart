@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:attendance/core/widgets/animated_appear.dart';
 import 'package:attendance/core/widgets/state_views.dart';
 import 'package:attendance/core/widgets/user_avatar.dart';
@@ -52,12 +53,12 @@ class _ClassDetailsView extends StatelessWidget {
       listener: (context, state) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+          ..showSnackBar(SnackBar(content: AppText(state.errorMessage!)));
       },
       child: BlocBuilder<ClassDetailsCubit, ClassDetailsState>(
         builder: (context, state) {
           return Scaffold(
-            appBar: AppBar(title: Text(state.schoolClass?.name ?? 'Class')),
+            appBar: AppBar(title: AppText(state.schoolClass?.name ?? 'Class')),
             body: AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
               child: KeyedSubtree(
@@ -126,13 +127,15 @@ class _ClassBodyState extends State<_ClassBody> {
         AnimatedAppear(
           child: _ClassHeader(
             name: schoolClass.name,
-            summary:
-                '$teacherCount ${UserRole.teacher.label} • '
-                '$studentCount ${UserRole.student.label}',
+            summary: Localizations.localeOf(context).languageCode == 'ar'
+                ? '$teacherCount خادم • $studentCount مخدوم'
+                : '$teacherCount teachers • $studentCount students',
             onTakeAttendance: () {
               final adminId = context.read<AuthCubit>().state.user?.uid;
               if (adminId == null) return;
-              _push(AttendancePage(schoolClass: schoolClass, teacherId: adminId));
+              _push(
+                AttendancePage(schoolClass: schoolClass, teacherId: adminId),
+              );
             },
             onJoinRequests: () => _push(
               JoinRequestsPage(
@@ -158,12 +161,12 @@ class _ClassBodyState extends State<_ClassBody> {
               ButtonSegment(
                 value: false,
                 icon: Icon(Icons.groups),
-                label: Text('Members'),
+                label: AppText('Members'),
               ),
               ButtonSegment(
                 value: true,
                 icon: Icon(Icons.person_add_alt),
-                label: Text('Add people'),
+                label: AppText('Add people'),
               ),
             ],
             selected: {_addMode},
@@ -234,9 +237,9 @@ class _ClassHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(name, style: text.headlineSmall),
+            AppText(name, style: text.headlineSmall),
             const SizedBox(height: 4),
-            Text(
+            AppText(
               summary,
               style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
@@ -246,7 +249,7 @@ class _ClassHeader extends StatelessWidget {
               child: FilledButton.icon(
                 onPressed: onTakeAttendance,
                 icon: const Icon(Icons.fact_check),
-                label: const Text('Take attendance'),
+                label: const AppText('Take attendance'),
               ),
             ),
             const SizedBox(height: 12),
@@ -257,17 +260,17 @@ class _ClassHeader extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: onJoinRequests,
                   icon: const Icon(Icons.how_to_reg),
-                  label: const Text('Join requests'),
+                  label: const AppText('Join requests'),
                 ),
                 OutlinedButton.icon(
                   onPressed: onLinkRequests,
                   icon: const Icon(Icons.link),
-                  label: const Text('Link requests'),
+                  label: const AppText('Link requests'),
                 ),
                 OutlinedButton.icon(
                   onPressed: onAddStudent,
                   icon: const Icon(Icons.person_add),
-                  label: const Text('Add student (no account)'),
+                  label: const AppText('Add student (no account)'),
                 ),
               ],
             ),
@@ -317,7 +320,7 @@ class _MembersSection extends StatelessWidget {
         {
           final ok = await confirmRemoveFromClass(
             context,
-            name: user.displayName ?? 'This user',
+            name: user.displayName ?? AppText.translate(context, 'This user'),
             hasAccount: user.hasAccount,
           );
           if (ok) onChanged(user.uid, false);
@@ -349,7 +352,7 @@ class _MembersSection extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
           child: Row(
             children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              AppText(title, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -357,7 +360,7 @@ class _MembersSection extends StatelessWidget {
                   color: scheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text(
+                child: AppText(
                   '${members.length}',
                   style: TextStyle(
                     color: scheme.onSecondaryContainer,
@@ -371,7 +374,7 @@ class _MembersSection extends StatelessWidget {
         if (visible.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
+            child: AppText(
               emptyMessage,
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
@@ -383,31 +386,31 @@ class _MembersSection extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: ListTile(
                 leading: UserAvatar(name: user.displayName),
-                title: Text(user.displayName ?? 'No name'),
-                subtitle: Text(user.contact),
+                title: AppText(user.displayName ?? 'No name'),
+                subtitle: AppText(user.contact),
                 trailing: addMode
                     ? FilledButton.tonal(
                         onPressed: () => onChanged(user.uid, true),
-                        child: const Text('Add'),
+                        child: const AppText('Add'),
                       )
                     : PopupMenuButton<_MemberAction>(
-                        tooltip: 'Options',
+                        tooltip: AppText.translate(context, 'Options'),
                         onSelected: (action) =>
                             _onAction(context, action, user),
                         itemBuilder: (context) => [
                           if (onEdit != null)
                             const PopupMenuItem(
                               value: _MemberAction.edit,
-                              child: Text('Edit details'),
+                              child: AppText('Edit details'),
                             ),
                           if (onLink != null && !user.hasAccount)
                             const PopupMenuItem(
                               value: _MemberAction.link,
-                              child: Text('Link to account'),
+                              child: AppText('Link to account'),
                             ),
                           const PopupMenuItem(
                             value: _MemberAction.remove,
-                            child: Text('Remove from class'),
+                            child: AppText('Remove from class'),
                           ),
                         ],
                       ),

@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'dart:async';
 import 'dart:developer' as developer;
 
@@ -5,8 +6,10 @@ import 'package:attendance/features/auth/data/datasources/users_remote_data_sour
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../core/routes/app_routes.dart';
+import '../core/l10n/app_language.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/offline_writes.dart';
 import '../features/auth/data/datasources/auth_remote_data_source.dart';
@@ -60,11 +63,11 @@ class _AttendanceAppState extends State<AttendanceApp> {
       messenger.showMaterialBanner(
         MaterialBanner(
           leading: const Icon(Icons.cloud_off),
-          content: const Text(_offlineMessage),
+          content: const AppText(_offlineMessage),
           actions: [
             TextButton(
               onPressed: messenger.hideCurrentMaterialBanner,
-              child: const Text('OK'),
+              child: const AppText('OK'),
             ),
           ],
         ),
@@ -79,14 +82,14 @@ class _AttendanceAppState extends State<AttendanceApp> {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(content: Text('Back online. Syncing your changes...')),
+        const SnackBar(content: AppText('Back online. Syncing your changes...')),
       );
     try {
       await FirebaseFirestore.instance.waitForPendingWrites();
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('All changes are synced.')),
+          const SnackBar(content: AppText('All changes are synced.')),
         );
     } catch (error, stackTrace) {
       developer.log('Sync error', error: error, stackTrace: stackTrace);
@@ -110,12 +113,18 @@ class _AttendanceAppState extends State<AttendanceApp> {
       },
       child: BlocProvider(
         create: (context) => AuthCubit(context.read<AuthRepository>()),
-        child: MaterialApp.router(
-          scaffoldMessengerKey: _messengerKey,
-          routerConfig: AppRouter.router,
-          title: 'Attendance',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
+        child: ValueListenableBuilder<Locale>(
+          valueListenable: AppLanguage.instance.locale,
+          builder: (context, locale, _) => MaterialApp.router(
+            scaffoldMessengerKey: _messengerKey,
+            routerConfig: AppRouter.router,
+            title: 'Attendance',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
+            locale: locale,
+            supportedLocales: const [Locale('en'), Locale('ar')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          ),
         ),
       ),
     );

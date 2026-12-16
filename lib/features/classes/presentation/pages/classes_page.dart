@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:attendance/core/widgets/animated_appear.dart';
 import 'package:attendance/core/widgets/state_views.dart';
 import 'package:flutter/material.dart';
@@ -48,15 +49,15 @@ class ClassesTab extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete class'),
-        content: Text(
+        title: const AppText('Delete class'),
+        content: AppText(
           'Delete "${c.name}"? Its members are not deleted, '
           'but the class itself cannot be restored.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('Cancel'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -64,7 +65,7 @@ class ClassesTab extends StatelessWidget {
               foregroundColor: Theme.of(dialogContext).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
+            child: const AppText('Delete'),
           ),
         ],
       ),
@@ -83,7 +84,7 @@ class ClassesTab extends StatelessWidget {
       listener: (context, state) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+          ..showSnackBar(SnackBar(content: AppText(state.errorMessage!)));
       },
       child: BlocBuilder<ClassesCubit, ClassesState>(
         builder: (context, state) => AnimatedSwitcher(
@@ -161,7 +162,7 @@ class _ClassCard extends StatelessWidget {
           foregroundColor: scheme.onPrimaryContainer,
           child: const Icon(Icons.class_),
         ),
-        title: Text(
+        title: AppText(
           schoolClass.name,
           style: Theme.of(context).textTheme.titleMedium,
         ),
@@ -189,12 +190,12 @@ class _ClassCard extends StatelessWidget {
           children: [
             IconButton(
               icon: const Icon(Icons.edit_outlined),
-              tooltip: 'Rename class',
+              tooltip: AppText.translate(context, 'Rename class'),
               onPressed: onRename,
             ),
             IconButton(
               icon: Icon(Icons.delete_outline, color: scheme.error),
-              tooltip: 'Delete class',
+              tooltip: AppText.translate(context, 'Delete class'),
               onPressed: onDelete,
             ),
           ],
@@ -219,7 +220,7 @@ class _CountPill extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: color),
         const SizedBox(width: 4),
-        Text(text, style: TextStyle(color: color)),
+        AppText(text, style: TextStyle(color: color)),
       ],
     );
   }
@@ -258,19 +259,19 @@ class _ClassNameDialogState extends State<_ClassNameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.title),
+      title: AppText(widget.title),
       content: TextField(
         controller: _name,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'Class name'),
+        decoration: const InputDecoration(label: AppText('Class name')),
         onSubmitted: (_) => _submit(),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: const AppText('Cancel'),
         ),
-        FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
+        FilledButton(onPressed: _submit, child: AppText(widget.confirmLabel)),
       ],
     );
   }

@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:attendance/core/widgets/animated_appear.dart';
 import 'package:attendance/core/widgets/state_views.dart';
 import 'package:attendance/core/widgets/user_avatar.dart';
@@ -50,18 +51,18 @@ class _View extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Make teacher?'),
-        content: Text(
+        title: const AppText('Make teacher?'),
+        content: AppText(
           '${request.studentName} will become a teacher of ${request.className}.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Make teacher'),
+            child: const AppText('Make teacher'),
           ),
         ],
       ),
@@ -78,10 +79,10 @@ class _View extends StatelessWidget {
       listener: (context, state) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+          ..showSnackBar(SnackBar(content: AppText(state.errorMessage!)));
       },
       child: Scaffold(
-        appBar: AppBar(title: Text('Join requests: $className')),
+        appBar: AppBar(title: AppText('Join requests: $className')),
         body: BlocBuilder<JoinRequestsCubit, JoinRequestsState>(
           builder: (context, state) => AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
@@ -165,8 +166,8 @@ class _RequestCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(request.studentName, style: text.titleMedium),
-                      Text(
+                      AppText(request.studentName, style: text.titleMedium),
+                      AppText(
                         request.studentPhone ?? 'No phone',
                         style: text.bodyMedium?.copyWith(
                           color: scheme.onSurfaceVariant,
@@ -185,7 +186,7 @@ class _RequestCard extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: onApprove,
                   icon: const Icon(Icons.check),
-                  label: Text(
+                  label: AppText(
                     canAssignTeacher ? 'Approve as student' : 'Approve',
                   ),
                 ),
@@ -193,13 +194,13 @@ class _RequestCard extends StatelessWidget {
                   FilledButton.tonalIcon(
                     onPressed: onMakeTeacher,
                     icon: const Icon(Icons.school),
-                    label: const Text('Make teacher'),
+                    label: const AppText('Make teacher'),
                   ),
                 TextButton.icon(
                   onPressed: onReject,
                   style: TextButton.styleFrom(foregroundColor: scheme.error),
                   icon: const Icon(Icons.close),
-                  label: const Text('Reject'),
+                  label: const AppText('Reject'),
                 ),
               ],
             ),

@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:attendance/core/utils/app_images.dart';
 import 'package:attendance/core/utils/phone.dart';
 import 'package:flutter/material.dart';
@@ -37,7 +38,10 @@ class _RegisterPageState extends State<RegisterPage> {
           current.status == AuthStatus.authenticated,
       listener: (context, state) => Navigator.of(context).pop(),
       child: Scaffold(
-        appBar: AppBar(title: const Text('Create account')),
+        appBar: AppBar(
+          title: const AppText('Create account'),
+          actions: const [LanguagePickerButton()],
+        ),
         body: SingleChildScrollView(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
@@ -54,9 +58,9 @@ class _RegisterPageState extends State<RegisterPage> {
                     TextFormField(
                       controller: _displayName,
                       keyboardType: TextInputType.name,
-                      decoration: const InputDecoration(labelText: 'Name'),
+                      decoration: const InputDecoration(label: AppText('Name')),
                       validator: (v) => v == null || v.trim().isEmpty
-                          ? 'Enter a valid Name'
+                          ? AppText.translate(context, 'Enter a valid Name')
                           : null,
                     ),
 
@@ -65,28 +69,30 @@ class _RegisterPageState extends State<RegisterPage> {
                       controller: _phone,
                       keyboardType: TextInputType.phone,
                       decoration: const InputDecoration(
-                        labelText: 'Phone number',
+                        label: AppText('Phone number'),
                       ),
                       validator: (v) => v == null || !isValidPhone(v)
-                          ? 'Enter a valid phone number'
+                          ? AppText.translate(context, 'Enter a valid phone number')
                           : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(labelText: 'Email'),
+                      decoration: const InputDecoration(label: AppText('Email')),
                       validator: (v) => v == null || !v.contains('@')
-                          ? 'Enter a valid email'
+                          ? AppText.translate(context, 'Enter a valid email')
                           : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _password,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Password'),
+                      decoration: const InputDecoration(
+                        label: AppText('Password'),
+                      ),
                       validator: (v) => v == null || v.length < 6
-                          ? 'Minimum 6 characters'
+                          ? AppText.translate(context, 'Minimum 6 characters')
                           : null,
                     ),
                     const SizedBox(height: 30),
@@ -110,7 +116,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                 },
                           child: state.isLoading
                               ? const CircularProgressIndicator()
-                              : const Text('Register'),
+                              : const AppText('Register'),
                         ),
                       ),
                     ),

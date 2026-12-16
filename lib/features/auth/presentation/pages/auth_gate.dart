@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:attendance/features/admin/presentation/pages/admin_home_page.dart';
 import 'package:attendance/features/auth/domain/entities/app_user.dart';
 import 'package:attendance/features/auth/domain/entities/user_role.dart';
@@ -30,7 +31,7 @@ class AuthGate extends StatelessWidget {
         listener: (context, state) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+            ..showSnackBar(SnackBar(content: AppText(state.errorMessage!)));
         },
         child: BlocBuilder<AuthCubit, AuthState>(
           builder: (context, state) {

@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:flutter/material.dart';
 
 /// صورة رمزية بالحروف الأولى من الاسم (أو أيقونة لو مفيش اسم)
@@ -25,7 +26,7 @@ class UserAvatar extends StatelessWidget {
       radius: radius,
       backgroundColor: scheme.secondaryContainer,
       foregroundColor: scheme.onSecondaryContainer,
-      child: Text(
+      child: AppText(
         _initials,
         style: TextStyle(fontSize: radius * 0.8, fontWeight: FontWeight.bold),
       ),

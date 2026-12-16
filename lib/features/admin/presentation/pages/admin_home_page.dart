@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:attendance/core/widgets/animated_appear.dart';
 import 'package:attendance/core/widgets/state_views.dart';
 import 'package:attendance/core/widgets/user_avatar.dart';
@@ -87,13 +88,14 @@ class _AdminShellState extends State<_AdminShell> {
       appBar: AppBar(
         title: AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),
-          child: Text(_titles[_index], key: ValueKey(_index)),
+          child: AppText(_titles[_index], key: ValueKey(_index)),
         ),
         actions: [
+          const LanguagePickerButton(),
           IconButton(
             onPressed: () => context.read<AuthCubit>().signOut(),
             icon: const Icon(Icons.logout),
-            tooltip: 'Sign out',
+            tooltip: AppText.translate(context, 'Sign out'),
           ),
         ],
       ),
@@ -110,27 +112,27 @@ class _AdminShellState extends State<_AdminShell> {
           ? FloatingActionButton.extended(
               onPressed: () => showAddClassDialog(context),
               icon: const Icon(Icons.add),
-              label: const Text('Add class'),
+              label: const AppText('Add class'),
             )
           : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: _select,
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.people_outline),
             selectedIcon: Icon(Icons.people),
-            label: 'Users',
+            label: AppText.translate(context, 'Users'),
           ),
           NavigationDestination(
             icon: Icon(Icons.class_outlined),
             selectedIcon: Icon(Icons.class_),
-            label: 'Classes',
+            label: AppText.translate(context, 'Classes'),
           ),
           NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),
             selectedIcon: Icon(Icons.bar_chart),
-            label: 'Reports',
+            label: AppText.translate(context, 'Reports'),
           ),
         ],
       ),
@@ -172,7 +174,7 @@ class _UsersTab extends StatelessWidget {
       listener: (context, state) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+          ..showSnackBar(SnackBar(content: AppText(state.errorMessage!)));
       },
       child: BlocBuilder<UsersCubit, UsersState>(
         builder: (context, state) => AnimatedSwitcher(
@@ -272,12 +274,15 @@ class _UsersListState extends State<_UsersList> {
             onChanged: (value) => setState(() => _query = value),
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
-              hintText: 'Search by name, email or phone',
+              hintText: AppText.translate(
+                context,
+                'Search by name, email or phone',
+              ),
               suffixIcon: _query.isEmpty
                   ? null
                   : IconButton(
                       icon: const Icon(Icons.close),
-                      tooltip: 'Clear',
+                      tooltip: AppText.translate(context, 'Clear'),
                       onPressed: () {
                         _controller.clear();
                         setState(() => _query = '');
@@ -296,8 +301,8 @@ class _UsersListState extends State<_UsersList> {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(
-                      '${filter.label} (${widget.users.where(filter.matches).length})',
+                    label: AppText(
+                      '${AppText.translate(context, filter.label)} (${widget.users.where(filter.matches).length})',
                     ),
                     selected: _filter == filter,
                     onSelected: (_) => setState(() => _filter = filter),
@@ -366,7 +371,7 @@ class _RoleChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
+          AppText(
             _roleLabel(role),
             style: TextStyle(
               color: foreground,
@@ -400,16 +405,16 @@ class _UserTile extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Suspend account'),
-        content: Text(
-          'Suspend "${user.displayName ?? user.email ?? 'this user'}"? '
+        title: const AppText('Suspend account'),
+        content: AppText(
+          'Suspend "${user.displayName ?? user.email ?? AppText.translate(context, 'this user')}"? '
           'They will be locked out of the app until you reactivate the '
           'account. Their classes and attendance records are kept.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('Cancel'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -417,7 +422,7 @@ class _UserTile extends StatelessWidget {
               foregroundColor: Theme.of(dialogContext).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Suspend'),
+            child: const AppText('Suspend'),
           ),
         ],
       ),
@@ -457,7 +462,7 @@ class _UserTile extends StatelessWidget {
       color: cardColor,
       child: ListTile(
         leading: UserAvatar(name: user.displayName),
-        title: Text(
+        title: AppText(
           user.displayName ?? 'No name',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -465,11 +470,11 @@ class _UserTile extends StatelessWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(user.contact, maxLines: 2, overflow: TextOverflow.ellipsis),
+            AppText(user.contact, maxLines: 2, overflow: TextOverflow.ellipsis),
             if (user.suspended)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text(
+                child: AppText(
                   'Suspended',
                   style: TextStyle(
                     color: scheme.error,
@@ -487,7 +492,7 @@ class _UserTile extends StatelessWidget {
               const _RoleChip(role: UserRole.admin)
             else
               PopupMenuButton<UserRole>(
-                tooltip: 'Change role',
+                tooltip: AppText.translate(context, 'Change role'),
                 initialValue: user.role,
                 onSelected: (role) {
                   if (role != user.role) {
@@ -496,28 +501,31 @@ class _UserTile extends StatelessWidget {
                 },
                 itemBuilder: (context) => [
                   for (final role in _assignable)
-                    PopupMenuItem(value: role, child: Text(_roleLabel(role))),
+                    PopupMenuItem(
+                      value: role,
+                      child: AppText(_roleLabel(role)),
+                    ),
                 ],
                 child: _RoleChip(role: user.role, showArrow: true),
               ),
             PopupMenuButton<_UserAction>(
-              tooltip: 'More options',
+              tooltip: AppText.translate(context, 'More options'),
               onSelected: (action) => _onAction(context, action),
               itemBuilder: (context) => [
                 const PopupMenuItem(
                   value: _UserAction.edit,
-                  child: Text('Edit details'),
+                  child: AppText('Edit details'),
                 ),
                 if (user.role != UserRole.admin)
                   if (user.suspended)
                     const PopupMenuItem(
                       value: _UserAction.reactivate,
-                      child: Text('Reactivate account'),
+                      child: AppText('Reactivate account'),
                     )
                   else
                     const PopupMenuItem(
                       value: _UserAction.suspend,
-                      child: Text('Suspend account'),
+                      child: AppText('Suspend account'),
                     ),
               ],
             ),

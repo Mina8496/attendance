@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -65,7 +66,7 @@ class _View extends StatelessWidget {
           listener: (context, state) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+              ..showSnackBar(SnackBar(content: AppText(state.errorMessage!)));
           },
         ),
         BlocListener<LinkRequestsCubit, LinkRequestsState>(
@@ -75,17 +76,20 @@ class _View extends StatelessWidget {
           listener: (context, state) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+              ..showSnackBar(SnackBar(content: AppText(state.errorMessage!)));
           },
         ),
       ],
       child: Scaffold(
         appBar: AppBar(
-          title: Text(className),
+          title: AppText(className),
           actions: [
             IconButton(
               icon: const Icon(Icons.person_add),
-              tooltip: 'Add student without account',
+              tooltip: AppText.translate(
+                context,
+                'Add student without account',
+              ),
               onPressed: () => showStudentFormDialog(context, classId: classId),
             ),
           ],
@@ -96,12 +100,12 @@ class _View extends StatelessWidget {
               case LoadStatus.loading:
                 return const Center(child: CircularProgressIndicator());
               case LoadStatus.failure:
-                return const Center(child: Text('Could not load students.'));
+                return const Center(child: AppText('Could not load students.'));
               case LoadStatus.ready:
                 final schoolClass = state.schoolClass;
                 if (schoolClass == null) {
                   return const Center(
-                    child: Text('This class is not available.'),
+                    child: AppText('This class is not available.'),
                   );
                 }
                 // الخادم بيشوف أعضاء فصله بس (الانضمام بيتم بطلبات الانضمام)
@@ -127,15 +131,20 @@ class _View extends StatelessWidget {
                             onChanged: context
                                 .read<ClassStudentsCubit>()
                                 .setQuery,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               prefixIcon: Icon(Icons.search),
-                              hintText: 'Search by name, email or phone',
+                              hintText: AppText.translate(
+                                context,
+                                'Search by name, email or phone',
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
                           child: visible.isEmpty
-                              ? const Center(child: Text('No students found.'))
+                              ? const Center(
+                                  child: AppText('No students found.'),
+                                )
                               : ListView.builder(
                                   itemCount: visible.length,
                                   itemBuilder: (context, index) {
@@ -144,17 +153,20 @@ class _View extends StatelessWidget {
                                         ? null
                                         : linkState.requestFor(student.uid);
                                     return ListTile(
-                                      title: Text(
+                                      title: AppText(
                                         student.displayName ?? 'No name',
                                       ),
-                                      subtitle: Text(
+                                      subtitle: AppText(
                                         linkRequest == null
                                             ? student.contact
                                             : '${student.contact}\n'
                                                   'Link requested: ${linkRequest.accountName}',
                                       ),
                                       trailing: PopupMenuButton<_StudentAction>(
-                                        tooltip: 'Options',
+                                        tooltip: AppText.translate(
+                                          context,
+                                          'Options',
+                                        ),
                                         onSelected: (action) async {
                                           switch (action) {
                                             case _StudentAction.edit:
@@ -183,7 +195,10 @@ class _View extends StatelessWidget {
                                                       context,
                                                       name:
                                                           student.displayName ??
-                                                          'This student',
+                                                          AppText.translate(
+                                                            context,
+                                                            'This student',
+                                                          ),
                                                       hasAccount:
                                                           student.hasAccount,
                                                     );
@@ -203,26 +218,26 @@ class _View extends StatelessWidget {
                                         itemBuilder: (context) => [
                                           const PopupMenuItem(
                                             value: _StudentAction.edit,
-                                            child: Text('Edit details'),
+                                            child: AppText('Edit details'),
                                           ),
                                           if (!student.hasAccount)
                                             linkRequest == null
                                                 ? const PopupMenuItem(
                                                     value: _StudentAction.link,
-                                                    child: Text(
+                                                    child: AppText(
                                                       'Request link to an account',
                                                     ),
                                                   )
                                                 : const PopupMenuItem(
                                                     value: _StudentAction
                                                         .cancelLink,
-                                                    child: Text(
+                                                    child: AppText(
                                                       'Cancel link request',
                                                     ),
                                                   ),
                                           const PopupMenuItem(
                                             value: _StudentAction.remove,
-                                            child: Text('Remove from class'),
+                                            child: AppText('Remove from class'),
                                           ),
                                         ],
                                       ),

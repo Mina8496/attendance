@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:attendance/features/membership/presentation/widgets/edit_profile_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -41,19 +42,20 @@ class StudentHomePage extends StatelessWidget {
         length: 2,
         child: Scaffold(
           appBar: AppBar(
-            title: const Text('Sunday school'),
+            title: const AppText('Sunday school'),
             actions: [
-                          EditProfileButton(uid: student.uid),
+              const LanguagePickerButton(),
+              EditProfileButton(uid: student.uid),
               IconButton(
                 onPressed: () => context.read<AuthCubit>().signOut(),
                 icon: const Icon(Icons.logout),
-                tooltip: 'Sign out',
+                tooltip: AppText.translate(context, 'Sign out'),
               ),
             ],
-            bottom: const TabBar(
+            bottom: TabBar(
               tabs: [
-                Tab(text: 'Attendance'),
-                Tab(text: 'Classes'),
+                Tab(text: AppText.translate(context, 'Attendance')),
+                Tab(text: AppText.translate(context, 'Classes')),
               ],
             ),
           ),
@@ -77,16 +79,18 @@ class _AttendanceTab extends StatelessWidget {
           case StudentLoadStatus.loading:
             return const Center(child: CircularProgressIndicator());
           case StudentLoadStatus.failure:
-            return Center(child: Text(state.errorMessage!));
+            return Center(child: AppText(state.errorMessage!));
           case StudentLoadStatus.loaded:
             if (state.records.isEmpty) {
-              return const Center(child: Text('No attendance recorded yet.'));
+              return const Center(child: AppText('No attendance recorded yet.'));
             }
             return Column(
               children: [
                 AttendanceSummaryCard(
                   stats: state.stats,
-                  subtitle: '${state.records.length} sessions',
+                  subtitle: Localizations.localeOf(context).languageCode == 'ar'
+                      ? '${state.records.length} اجتماعات'
+                      : '${state.records.length} sessions',
                 ),
                 Expanded(
                   child: ListView.separated(
@@ -97,9 +101,9 @@ class _AttendanceTab extends StatelessWidget {
                       final r = state.records[index];
                       return ListTile(
                         leading: AttendanceStatusIcon(r.status),
-                        title: Text(r.className.isEmpty ? 'Class' : r.className),
-                        subtitle: Text(r.date),
-                        trailing: Text(r.status.label),
+                        title: AppText(r.className.isEmpty ? 'Class' : r.className),
+                        subtitle: AppText(r.date),
+                        trailing: AppText(r.status.label),
                       );
                     },
                   ),

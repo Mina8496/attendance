@@ -1,3 +1,4 @@
+import 'package:attendance/core/l10n/app_text.dart';
 import 'package:attendance/core/utils/app_images.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -29,7 +30,10 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sign in')),
+      appBar: AppBar(
+        title: const AppText('Sign in'),
+        actions: const [LanguagePickerButton()],
+      ),
       body: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
         child: Padding(
@@ -44,18 +48,20 @@ class _LoginPageState extends State<LoginPage> {
                   TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'Email'),
+                    decoration: const InputDecoration(label: AppText('Email')),
                     validator: (v) => v == null || !v.contains('@')
-                        ? 'Enter a valid email'
+                        ? AppText.translate(context, 'Enter a valid email')
                         : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _password,
                     obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Password'),
+                    decoration: const InputDecoration(
+                      label: AppText('Password'),
+                    ),
                     validator: (v) => v == null || v.length < 6
-                        ? 'Minimum 6 characters'
+                        ? AppText.translate(context, 'Minimum 6 characters')
                         : null,
                   ),
                   const SizedBox(height: 20),
@@ -77,14 +83,14 @@ class _LoginPageState extends State<LoginPage> {
                               },
                         child: state.isLoading
                             ? const CircularProgressIndicator()
-                            : const Text('Sign in'),
+                            : const AppText('Sign in'),
                       ),
                     ),
                   ),
                   TextButton(
                     onPressed: () =>
                         GoRouter.of(context).push(AppRouter.kRegisterPage),
-                    child: const Text('Create account'),
+                    child: const AppText('Create account'),
                   ),
                 ],
               ),
