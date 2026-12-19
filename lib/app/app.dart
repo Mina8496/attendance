@@ -11,6 +11,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../core/routes/app_routes.dart';
 import '../core/l10n/app_language.dart';
 import '../core/theme/app_theme.dart';
+import '../core/update/update_gate.dart';
 import '../core/utils/offline_writes.dart';
 import '../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../features/auth/data/repositories/auth_repository_impl.dart';
@@ -82,7 +83,9 @@ class _AttendanceAppState extends State<AttendanceApp> {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(content: AppText('Back online. Syncing your changes...')),
+        const SnackBar(
+          content: AppText('Back online. Syncing your changes...'),
+        ),
       );
     try {
       await FirebaseFirestore.instance.waitForPendingWrites();
@@ -121,6 +124,8 @@ class _AttendanceAppState extends State<AttendanceApp> {
             title: 'Attendance',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
+            builder: (context, child) =>
+                UpdateGate(child: child ?? const SizedBox.shrink()),
             locale: locale,
             supportedLocales: const [Locale('en'), Locale('ar')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
